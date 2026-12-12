@@ -4,11 +4,13 @@ import { createMotion } from './core/motion.js'
 import { createGallery } from './core/gallery.js'
 import { setupSettings } from './core/light.js'
 import { createSound } from './core/sound.js'
+import { setupTaps } from './core/taps.js'
 import { mechanisms,layout } from './mechanisms/index.js'
 
 const $=s=>document.querySelector(s)
 const canvas=$('canvas')
 const demo=new URLSearchParams(location.search).get('demo')==='pair'
+setupTaps()
 const placements=demo?[{type:'aureole'},{type:'aureole'}]:layout
 
 async function start(){
