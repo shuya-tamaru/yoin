@@ -44,7 +44,16 @@
 </form>
 <main><h1></h1><small id="index" lang="en"></small><div id="gesture"></div>
 </main>
-<div id="status" role="status">読み込み中…</div>
+<div id="loader">
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <defs><linearGradient id="loaderEcho" x1=".2" y1=".8" x2=".86" y2=".18"><stop stop-color="#ed9952"/><stop offset=".56" stop-color="#ffcd85"/><stop offset="1" stop-color="#fff2d0"/></linearGradient></defs>
+    <path class="track" pathLength="1" d="M54 31C55 46 42 56 28 54C12 52 5 35 13 21C21 7 42 7 46 25C50 39 36 49 24 42"/>
+    <path class="trace" pathLength="1" d="M54 31C55 46 42 56 28 54C12 52 5 35 13 21C21 7 42 7 46 25C50 39 36 49 24 42"/>
+    <circle class="core" cx="30" cy="30" r="5"/>
+  </svg>
+  <p class="title">余韻<small lang="en">YOIN</small></p>
+  <p id="status" role="status">読み込み中</p>
+</div>
 <button id="prev" class="step" aria-label="前の作品" title="前の作品"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button>
 <button id="next" class="step" aria-label="次の作品" title="次の作品"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button>
 <footer><button id="play" title="再生" aria-label="再生"></button><label for="q">圧縮</label><input id="q" type="range" min="0" max="100" value="0" step=".1"><button id="advance" hidden>押す</button><output for="q">0%</output></footer>

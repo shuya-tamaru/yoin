@@ -5,8 +5,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { canvasCloth } from '../../materials/canvasCloth.js'
 import { createDust } from '../../particles/dust.js'
 
-export async function create(){
-  const {scene:root}=await new GLTFLoader().loadAsync(import.meta.env.BASE_URL+'models/aureole.glb')
+export async function create({progress}={}){
+  // Without a length (e.g. a compressed response), approach completion smoothly.
+  const {scene:root}=await new GLTFLoader().loadAsync(import.meta.env.BASE_URL+'models/aureole.glb',
+    e=>progress?.(e.lengthComputable&&e.total?e.loaded/e.total:1-Math.exp(-e.loaded/3e6)))
   const metal=(color,roughness)=>new T.MeshStandardMaterial({color,roughness,metalness:.91})
   const gold=metal(0xe8b284,.22)
   const ivory=new T.MeshStandardMaterial({color:0x706253,roughness:.43,metalness:.52})

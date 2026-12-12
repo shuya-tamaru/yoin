@@ -13,6 +13,17 @@ const demo=new URLSearchParams(location.search).get('demo')==='pair'
 setupTaps()
 const placements=demo?[{type:'aureole'},{type:'aureole'}]:layout
 
+// The model download dominates loading, so it counts for several works.
+const loader=$('#loader')
+const MODEL=8
+let ready=0,model=0
+function progress(){
+  const p=Math.min(1,(ready+MODEL*model)/(placements.length+MODEL))
+  loader.style.setProperty('--p',p)
+  $('#loader .trace').style.strokeDashoffset=1-p
+}
+progress()
+
 async function start(){
   const {renderer,scene,camera,composer}=createStage(canvas)
   const autoplay=!matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -21,7 +32,9 @@ async function start(){
     const def=mechanisms.find(m=>m.id===type)
     if(!def)throw new Error('Unknown mechanism: '+type)
     const {create}=await def.load()
-    const mechanism=await create()
+    const mechanism=await create({progress:f=>{model=Math.max(model,f);progress()}})
+    ready++
+    progress()
     scene.add(mechanism.root)
     const voice=sound.voice(type)
     return {def,mechanism,voice,motion:createMotion(mechanism,autoplay,delay??i*.7,voice)}
@@ -160,7 +173,7 @@ async function start(){
   }
   for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,lift,true)
   const clock=new T.Clock()
-  $('#status').hidden=true
+  let shown=false
   renderer.setAnimationLoop(()=>{
     for(const item of items)if(item.voice)item.voice.audible=item.mechanism.root.visible
     sound.tick()
@@ -173,8 +186,17 @@ async function start(){
     if(active?.motion.advance)advance.disabled=!!active.motion.locked
     gallery.tick(dt)
     composer.render()
+    if(!shown){
+      shown=true
+      $('#status').textContent=''
+      requestAnimationFrame(()=>loader.classList.add('done'))
+    }
   })
 }
-start().catch(err=>{console.error(err);$('#status').textContent='読み込みに失敗しました。'+err.message})
+start().catch(err=>{
+  console.error(err)
+  loader.classList.add('error')
+  $('#status').textContent='読み込みに失敗しました。'+err.message
+})
 
 
