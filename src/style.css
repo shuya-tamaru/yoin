@@ -118,7 +118,7 @@ input::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius
 @keyframes tapIn{from{transform:scale(1.5);opacity:0}}
 @keyframes tapOut{to{transform:scale(1.9);opacity:0}}
 @media(max-width:919px){
-  .step{display:flex;position:fixed;top:50%;width:34px;height:64px;margin-top:-32px;border:0;border-radius:18px;background:none;backdrop-filter:none;color:#f8eee066}
+  .step{display:flex;position:fixed;top:50%;width:34px;height:64px;margin-top:-32px;border:0;border-radius:18px;background:none;backdrop-filter:none;color:#f8eee0a6}
   .step svg{width:22px;stroke-width:1.3}
   .step,.step:hover{background:none}
   .step:active{color:#ffc581;background:#ffffff0d}
