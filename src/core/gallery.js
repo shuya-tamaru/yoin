@@ -1,0 +1,94 @@
+import * as T from 'three'
+
+// Maximize the scale of evenly spaced plinths, centering any incomplete row.
+export function arrange(count,aspect){
+  let best
+  for(let cols=1;cols<=count;cols++){
+    if(count===9 && aspect>=.85 && cols!==3)continue
+    const rows=Math.ceil(count/cols)
+    const width=1.76+(cols-1)*1.98
+    const height=1.82+(rows-1)*1.94
+    const span=Math.max(width/aspect,height)
+    if(best && span>=best.span)continue
+    const positions=[]
+    for(let row=0;row<rows;row++){
+      const size=Math.floor(count/rows)+Number(row<count%rows)
+      for(let i=0;i<size;i++)positions.push([(i-(size-1)/2)*1.98,((rows-1)/2-row)*1.94,0])
+    }
+    best={span,positions}
+  }
+  return best
+}
+
+export function createGallery(items,camera,select){
+  const aim=new T.Vector3()
+  const nav=document.querySelector('#views')
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  let focused=null, flight
+  const buttons=[null,...items].map((item,i)=>{
+    const button=document.createElement('button')
+    if(item){
+      const number=String(i).padStart(2,'0')
+      const name=document.createElement('span')
+      name.textContent='  '+item.def.title
+      button.append(number,name)
+      button.title=item.def.title
+      button.setAttribute('aria-label',number+' '+item.def.title)
+    }else button.textContent='全体'
+    button.onclick=()=>show(item)
+    nav.append(button)
+    return button
+  })
+  function show(item,animate=true){
+    const swap=focused && item && focused!==item
+    focused=item
+    document.querySelector('#focus').hidden=!!item
+    if(animate)select(item)
+    const index=item?items.indexOf(item)+1:0
+    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
+    buttons[index].scrollIntoView({block:'nearest',inline:'nearest'})
+    const compact=innerWidth<920 && innerHeight>520
+    const top=compact?142:82
+    const bottom=compact?130:90
+    const usable=Math.max(.46,1-(top+bottom)/innerHeight)
+    const grid=arrange(items.length,camera.aspect/usable)
+    items.forEach((entry,i)=>{
+      entry.mechanism.root.position.fromArray(grid.positions[i])
+      entry.mechanism.root.visible=!item||entry===item
+    })
+    const shell=item?.def.id==='volute'
+    const width=item?.mechanism.focusWidth??(shell?2.65:1.8)
+    const span=item?Math.max(1.79/usable,width/camera.aspect):grid.span/usable
+    const distance=span/(2*Math.tan(camera.fov*Math.PI/360))+.38
+    camera.far=Math.max(40,distance*2+20)
+    camera.updateProjectionMatrix()
+    const target=item?item.mechanism.root.position.clone():new T.Vector3()
+    target.y+=.64
+    if(shell)target.x+=.44
+    const end=target.clone().addScaledVector(new T.Vector3(0,.19,.982).normalize(),distance)
+    // When swapping isolated exhibits, start just outside the new framing.
+    if(swap){
+      aim.copy(target)
+      camera.position.copy(end).lerp(target,-.16)
+    }
+    flight={from:camera.position.clone(),origin:aim.clone(),end,target,t:0}
+    if(!animate||reduced.matches)tick(1)
+  }
+  function tick(dt){
+    if(flight){
+      const f=flight
+      f.t=Math.min(1,f.t+dt/.52)
+      const s=T.MathUtils.smootherstep(f.t,0,1)
+      aim.lerpVectors(f.origin,f.target,s)
+      camera.position.lerpVectors(f.from,f.end,s)
+      camera.lookAt(aim)
+      if(f.t===1)flight=null
+    }
+  }
+  window.addEventListener('resize',()=>show(focused,false))
+  window.addEventListener('keydown',e=>{if(e.key==='Escape')show(null)})
+  document.querySelector('#reset').onclick=()=>show(null)
+  select(null)
+  show(null,false)
+  return {show,tick}
+}

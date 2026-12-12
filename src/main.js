@@ -1,0 +1,160 @@
+import * as T from 'three'
+import { createStage } from './core/stage.js'
+import { createMotion } from './core/motion.js'
+import { createGallery } from './core/gallery.js'
+import { setupSettings } from './core/light.js'
+import { createSound } from './core/sound.js'
+import { mechanisms,layout } from './mechanisms/index.js'
+
+const $=s=>document.querySelector(s)
+const canvas=$('canvas')
+const demo=new URLSearchParams(location.search).get('demo')==='pair'
+const placements=demo?[{type:'aureole'},{type:'aureole'}]:layout
+
+async function start(){
+  const {renderer,scene,camera,composer}=createStage(canvas)
+  const autoplay=!matchMedia('(prefers-reduced-motion: reduce)').matches
+  const sound=createSound()
+  const items=await Promise.all(placements.map(async ({type,delay},i)=>{
+    const def=mechanisms.find(m=>m.id===type)
+    if(!def)throw new Error('Unknown mechanism: '+type)
+    const {create}=await def.load()
+    const mechanism=await create()
+    scene.add(mechanism.root)
+    return {def,mechanism,motion:createMotion(mechanism,autoplay,delay??i*.7,sound.voice(type))}
+  }))
+  $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+
+  const slider=$('#q'), button=$('#play')
+  const advance=$('#advance')
+  let active
+  setupSettings(items)
+  function syncPlay(){
+    const auto=active.motion.auto
+    button.innerHTML='<svg viewBox="0 0 24 24" style="fill:currentColor">'+(auto?'<path d="M6 5h3v14H6zM15 5h3v14h-3z"/>':'<path d="M7 4l12 8-12 8z"/>')+'</svg>'
+    button.title=auto?'一時停止':'再生'
+    button.setAttribute('aria-label',button.title)
+  }
+  function select(item){
+    active=item
+    document.body.classList.toggle('overview',!item)
+    if(!item)return
+    $('#index').textContent=item.def.english
+    $('h1').textContent=item.def.title
+    slider.hidden=!!item.motion.advance
+    advance.hidden=!item.motion.advance
+    advance.textContent=item.mechanism.action??'押す'
+    $('label[for=q]').textContent=item.mechanism.label??'圧縮'
+    $('#gesture').textContent=item.mechanism.gesture??(item.mechanism.axis==='x'?'右に引いて離す':'下に押して離す')
+    syncPlay()
+  }
+  const gallery=createGallery(items,camera,select)
+  $('#focus').onclick=()=>gallery.show(active)
+  button.onclick=()=>{active.motion.toggle(); syncPlay()}
+  advance.onclick=()=>{sound.start();active.motion.advance();syncPlay()}
+  slider.oninput=()=>{sound.start();active.motion.press(Number(slider.value)/100);syncPlay()}
+  slider.onchange=slider.onpointerup=slider.onpointercancel=()=>active.motion.release()
+
+  const ray=new T.Raycaster()
+  let drag
+  canvas.addEventListener('pointerdown',e=>{
+    if(e.button!==0||!e.isPrimary)return
+    ray.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},camera)
+    let nearest=Infinity,hit,contact
+    for(const item of items){
+      if(!item.mechanism.root.visible)continue
+      const [point]=ray.intersectObject(item.mechanism.pressTarget)
+      if(point && point.distance<nearest){nearest=point.distance;hit=item;contact=point.point}
+    }
+    if(hit){
+      sound.start()
+      select(hit)
+      hit.mechanism.contact?.(contact)
+      if(hit.motion.trace){
+        drag={id:e.pointerId,trace:hit.motion.trace,target:hit.mechanism.pressTarget}
+        canvas.setPointerCapture(e.pointerId)
+        drag.trace(contact)
+        syncPlay()
+        return
+      }
+      if(hit.motion.advance){
+        hit.motion.advance()
+        syncPlay()
+        return
+      }
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,active:false,motion:hit.motion,horizontal:hit.mechanism.axis==='x',sweep:hit.mechanism.sweep}
+      drag.aim=hit.mechanism.aim
+      drag.tap=hit.mechanism.tap
+      if(hit.mechanism.outward){
+        drag.side=Math.sign(hit.mechanism.root.worldToLocal(contact).x)
+        drag.outward=hit.mechanism.outward
+      }
+      drag.units=2*nearest*Math.tan(camera.fov*Math.PI/360)/innerHeight
+      canvas.setPointerCapture(e.pointerId)
+    }
+  },true)
+  canvas.addEventListener('pointermove',e=>{
+    if(drag?.id!==e.pointerId)return
+    if(drag.trace){
+      ray.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},camera)
+      const [hit]=ray.intersectObject(drag.target)
+      if(hit)drag.trace(hit.point)
+      return
+    }
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+    if(!drag.active){
+      if(Math.hypot(dx,dy)<5)return
+      if(!drag.aim && Math.abs(drag.horizontal?dx:dy)<5)return
+      drag.active=true
+      drag.start=drag.motion.q
+    }
+    if(drag.sweep){
+      const scale=drag.units/.85
+      drag.sweep(Math.sign(dx)||1)
+      drag.motion.press(Math.abs(dx)*scale,Math.abs(dx-(drag.dx??0))*scale)
+      drag.dx=dx
+      syncPlay()
+      return
+    }
+    if(drag.aim){
+      drag.aim(new T.Vector3(dx,-dy,0).normalize().applyQuaternion(camera.quaternion))
+      const scale=drag.units/.46
+      drag.motion.press(Math.hypot(dx,dy)*scale,Math.hypot(dx-(drag.dx??0),dy-(drag.dy??0))*scale)
+      drag.dx=dx
+      drag.dy=dy
+      syncPlay()
+      return
+    }
+    const delta=drag.outward?dx*(drag.side||Math.sign(dx)):drag.horizontal?dx:dy
+    drag.motion.press(drag.start+delta*drag.units/(drag.outward??(drag.horizontal ? .72 : .8)))
+    if(button.title==='一時停止')syncPlay()
+  },true)
+  function lift(e){
+    if(drag?.id!==e.pointerId)return
+    if((drag.aim||drag.tap) && !drag.active && e.type==='pointerup'){
+      drag.motion.press(.84)
+      syncPlay()
+      drag.active=true
+    }
+    if(drag.active)drag.motion.release()
+    drag=null
+  }
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,lift,true)
+  const clock=new T.Clock()
+  $('#status').hidden=true
+  renderer.setAnimationLoop(()=>{
+    sound.tick()
+    const dt=Math.min(.05,clock.getDelta())
+    for(const item of items)item.motion.tick(dt)
+    const percent=T.MathUtils.clamp((active?.motion.q??0)*100,0,100)
+    slider.value=percent
+    slider.style.setProperty('--p',percent+'%')
+    $('output[for=q]').value=active?.motion.steps?active.motion.charge+' / '+active.motion.steps:Math.round(percent)+'%'
+    if(active?.motion.advance)advance.disabled=!!active.motion.locked
+    gallery.tick(dt)
+    composer.render()
+  })
+}
+start().catch(err=>{console.error(err);$('#status').textContent='読み込みに失敗しました。'+err.message})
+
+
