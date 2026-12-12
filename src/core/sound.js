@@ -1,6 +1,6 @@
 // D major pentatonic. Each sculpture owns a register within the same chord.
 const notes=[146.83,164.81,185,220,246.94,293.66,329.63,369.99,440,493.88]
-const voices={aureole:0,volute:3,resonance:5,zephyr:7,snap:8,kresling:4,latch:2,cascade:6,iris:3,facet:7,gyre:9,bellows:1}
+const voices={aureole:0,volute:3,resonance:5,zephyr:7,snap:8,kresling:4,latch:2,cascade:6,iris:3,facet:7,gyre:9,bellows:1,rim:5,drop:8,crack:9,ferro:0,forge:2,chain:6}
 
 function instrument(ctx){
   const node=(source,dest)=>{source.connect(dest);return source}
@@ -266,7 +266,89 @@ function instrument(ctx){
     for(const t of h.tones)t.tone.frequency.setTargetAtTime(h.f*t.ratio*(.985+.015*level)+t.detune,now,.1)
     h.amp.gain.setTargetAtTime(level*level,now,.08)
   }
-  return {master,score,drag,release,click,tile,hum}
+  // One struck sound with its own strength, for the glass and iron prototypes.
+  function hit(id,index,strength,scale=1){
+    const now=ctx.currentTime
+    const level=scale*Math.sqrt(strength)
+    const f=notes[voices[id]]
+    const jitter=()=>1+.004*(Math.random()-.5)
+    const pan=()=>(Math.random()-.5)*.6
+    const ring=(time,base,parts,level,p=0)=>{for(const [ratio,share,tail] of parts)note(time,base*ratio*jitter(),share*level,.0015,tail,p)}
+    if(id==='drop'){
+      if(index===0){
+        // The neck parting: a thin, high tink.
+        ring(now,f*4,[[1,.12,.8],[2.4,.05,.4],[5.1,.02,.2]],level)
+        crack(now,.25*level,7000,0)
+      }else{
+        // The bead landing: a glassy clink, its pitch chosen from the scale.
+        const g=notes[3+Math.floor(Math.random()*7)]*4
+        const p=pan()
+        ring(now,g,[[1,.2,1.4],[2.32,.08,.7],[4.25,.04,.35],[6.63,.02,.2]],level,p)
+        breath(now,6500,.14*level,.0008,.018,p)
+      }
+    }else if(id==='crack'){
+      if(index===0){
+        // Splintering: dry, bright ticks with a glint of pitch.
+        crack(now,.38*level,4800+3000*Math.random(),pan())
+        if(Math.random()<.35)note(now,notes[5+Math.floor(Math.random()*5)]*4,.04*level,.001,.3,pan())
+      }else if(index===1){
+        // The whole pane rings once the flower is complete.
+        ring(now,f*2,[[1,.16,2.6],[2.76,.07,1.5],[5.4,.035,.8],[8.93,.018,.4]],level)
+      }else{
+        // Healing: a soft descending shimmer.
+        for(let k=0;k<5;k++)note(now+k*.09,notes[9-k]*4,.03*level,.02,.7,(k-2)*.2)
+      }
+    }else if(id==='ferro'){
+      if(index===0){
+        // Spikes rising: a rustle of small grains, low and dark.
+        const g=breath(now,700+900*Math.random(),.22*level,.002,.03+.03*Math.random(),pan())
+        g.Q.value=3
+      }else{
+        // The slump: a heavy slosh that sinks in pitch.
+        const slosh=breath(now,900,.5*level,.02,.6)
+        slosh.frequency.setValueAtTime(900,now)
+        slosh.frequency.exponentialRampToValueAtTime(160,now+.5)
+        note(now,f*.5,.3*level,.03,.7,0,1.5)
+      }
+    }else if(id==='forge'){
+      // Hammer on hot iron: a thud, then the anvil's long, bright ring, and a hiss of sparks.
+      note(now,f*.5,.4*level,.002,.22,0,1.8)
+      crack(now,.55*level,2600,0)
+      ring(now+.003,f*4,[[1,.13,2.2],[2.03,.06,1.6],[2.97,.05,1.1],[4.18,.03,.7]],level)
+      breath(now+.02,5200,.12*level,.01,.5,pan())
+    }else if(id==='chain'){
+      if(index===0){
+        // Links striking the bowl: a dull metal knock and a short ring.
+        const p=pan()
+        note(now,f*(1+Math.random()*.5),.16*level,.002,.12,p,1.4)
+        ring(now,f*6*(1+.1*Math.random()),[[1,.05,.5],[2.7,.025,.3]],level,p)
+        crack(now,.2*level,3000,p)
+      }else{
+        // Links against links: small, bright jingles.
+        const p=pan()
+        note(now,f*8*(1+.15*Math.random()),.045*level,.001,.12,p)
+        crack(now,.16*level,6500,p)
+      }
+    }
+  }
+  // A sustained, slowly beating tone for each singing bowl.
+  const songs=new Map()
+  function sing(key,index,level){
+    const now=ctx.currentTime
+    if(!songs.has(key)){
+      if(level<=0)return
+      const amp=gain(0,bus)
+      const f=notes[5+index*2]*2
+      const tones=[[1,-.9,.05],[1,.9,.05],[2.71,.6,.012],[5.2,-.4,.004]].map(([ratio,detune,share])=>{
+        const tone=osc(f*ratio+detune,gain(share,amp))
+        tone.start()
+        return tone
+      })
+      songs.set(key,{amp,tones})
+    }
+    songs.get(key).amp.gain.setTargetAtTime(level*level,now,.12)
+  }
+  return {master,score,drag,release,click,tile,hum,hit,sing}
 }
 
 export function createSound(){
@@ -317,13 +399,15 @@ export function createSound(){
     tick(){if(!muted&&!document.hidden)synth?.score()},
     voice(id){
       if(!(id in voices))return
-      const voice={audible:true}
+      const voice={audible:true,id:id+Math.random()}
       const level=auto=>muted||!voice.audible?0:auto?AUTO:1
       return Object.assign(voice,{
         drag(q,distance){if(!muted)synth?.drag(id,q,distance)},
         click(index,auto=false){const s=level(auto);if(s)synth?.click(id,index,s)},
         tile(index,pan,auto=false){const s=level(auto);if(s)synth?.tile(index,pan,s)},
         release(q,rebound,auto=false){const s=level(auto);if(s)synth?.release(id,q,rebound,s)},
+        hit(index,strength,auto=false){const s=level(auto);if(s)synth?.hit(id,index,strength,s)},
+        sing(index,_note,amount,auto=false){synth?.sing(voice.id+index,index,amount*level(auto))},
         hum(amount,auto=false){synth?.hum(voice,id,amount*level(auto))}
       })
     }

@@ -11,6 +11,13 @@ export const mechanisms = [
   {id:'facet', title:'結晶', english:'Facet', load: () => import('./facet/index.js')},
   {id:'gyre', title:'独楽', english:'Gyre', load: () => import('./gyre/index.js')},
   {id:'bellows', title:'蛇腹', english:'Bellows', load: () => import('./bellows/index.js')},
+  // Glass and iron prototypes, shown only with ?demo=material.
+  {id:'rim', title:'案A 鳴器', english:'Rim', load: () => import('./rim/index.js')},
+  {id:'drop', title:'案B 雫', english:'Drop', load: () => import('./drop/index.js')},
+  {id:'crack', title:'案C 罅', english:'Crack', load: () => import('./crack/index.js')},
+  {id:'ferro', title:'案D 磁性流体', english:'Ferro', load: () => import('./ferro/index.js')},
+  {id:'forge', title:'案E 鍛造', english:'Forge', load: () => import('./forge/index.js')},
+  {id:'chain', title:'案F 鎖', english:'Chain', load: () => import('./chain/index.js')},
 ]
 
 // Each entry creates an independently animated instance in the same scene.

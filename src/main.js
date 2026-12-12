@@ -9,9 +9,11 @@ import { mechanisms,layout } from './mechanisms/index.js'
 
 const $=s=>document.querySelector(s)
 const canvas=$('canvas')
-const demo=new URLSearchParams(location.search).get('demo')==='pair'
+const demo=new URLSearchParams(location.search).get('demo')
 setupTaps()
-const placements=demo?[{type:'aureole'},{type:'aureole'}]:layout
+const demos={pair:[{type:'aureole'},{type:'aureole'}],
+  material:['rim','drop','crack','ferro','forge','chain'].map(type=>({type}))}
+const placements=demos[demo]??layout
 
 // The model download dominates loading, so it counts for several works.
 const loader=$('#loader')
@@ -123,7 +125,7 @@ async function start(){
         return
       }
       if(hit.motion.trace){
-        drag={id:e.pointerId,trace:hit.motion.trace,target:hit.mechanism.pressTarget}
+        drag={id:e.pointerId,trace:hit.motion.trace,end:hit.motion.end,target:hit.mechanism.pressTarget}
         canvas.setPointerCapture(e.pointerId)
         drag.trace(contact)
         syncPlay()
@@ -201,6 +203,12 @@ async function start(){
     }
     if(drag.spin){
       drag.spin.release()
+      drag=null
+      syncPlay()
+      return
+    }
+    if(drag.trace){
+      drag.end?.()
       drag=null
       syncPlay()
       return
