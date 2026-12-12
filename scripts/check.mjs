@@ -119,7 +119,7 @@ volute.update(0,2)
 assert.ok(!jet.visible)
 console.log('Volute extension, clearance and tube-mouth burst OK')
 
-import { create as createZephyr } from '../src/mechanisms/zephyr/index.js'
+import { create as createZephyr,foot as zephyrFoot,pleatDepth } from '../src/mechanisms/zephyr/index.js'
 for(const sign of [-1,1]){
   const curtain=createZephyr()
   const mesh=curtain.pressTarget.geometry
@@ -142,7 +142,33 @@ for(const sign of [-1,1]){
   assert.ok(outlets.every(o=>!o.visible))
   assert.ok(mesh.attributes.normal.array.every(Number.isFinite))
 }
-console.log('Zephyr bidirectional wave, moving outlets and fade OK')
+{
+  // The sail is ruled from an S-curve footing; the wave swells it well clear of rest and settles back.
+  const sail=createZephyr()
+  const pos=sail.pressTarget.geometry.attributes.position
+  sail.update(0,0)
+  const rest=pos.array.slice()
+  const cols=sail.pressTarget.geometry.parameters.widthSegments
+  const rows=sail.pressTarget.geometry.parameters.heightSegments
+  for(let i=0;i<=cols;i+=16){
+    const [x,,z]=zephyrFoot(i/cols),k=rows*(cols+1)+i
+    assert.ok(Math.hypot(pos.getX(k)-x,pos.getZ(k)-z)<pleatDepth(i/cols,0)+1e-6)
+  }
+  assert.ok(pleatDepth(.32,.72)>2*pleatDepth(.9,.1))
+  sail.sweep(1)
+  sail.release(1,0)
+  let peak=0
+  for(let frame=1;frame<=200;frame++){
+    sail.update(0,frame/60)
+    for(let i=0;i<pos.count;i++)peak=Math.max(peak,Math.hypot(pos.array[3*i]-rest[3*i],pos.array[3*i+1]-rest[3*i+1],pos.array[3*i+2]-rest[3*i+2]))
+  }
+  assert.ok(peak>.3)
+  sail.update(0,6)
+  let settled=0
+  for(let i=0;i<pos.count;i++)settled=Math.max(settled,Math.abs(pos.array[3*i+2]-rest[3*i+2]))
+  assert.ok(settled<.05)
+}
+console.log('Zephyr bidirectional wave, ruled sail, swell, moving outlets and fade OK')
 
 import { create as createSnap } from '../src/mechanisms/snap/index.js'
 for(const sign of [-1,1]){
@@ -411,8 +437,9 @@ assert.equal(spinner.q,0)
 assert.equal(spins.at(-1),0)
 // Autoplay spins it again once it has slowed, flagged as automatic.
 spinner.toggle()
-gyreTick(60)
-assert.ok(spinner.q>.7)
+// The automatic kick is .75–.95; check it shortly after it lands at .3 s.
+gyreTick(30)
+assert.ok(spinner.q>.6)
 assert.ok(spins.some(e=>Array.isArray(e)&&e[2]))
 console.log('Gyre tap flick, stroke drive, friction and autoplay OK')
 
