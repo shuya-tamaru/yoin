@@ -59,17 +59,6 @@ async function start(){
   $('#focus').onclick=()=>gallery.show(active)
   $('#prev').onclick=()=>gallery.step(-1,active)
   $('#next').onclick=()=>gallery.step(1,active)
-  // On phones, a tap on the empty left or right edge moves to the neighbouring exhibit.
-  const phone=matchMedia('(max-width:919px)')
-  let edge
-  canvas.addEventListener('pointerup',e=>{
-    const tap=edge?.id===e.pointerId && Math.hypot(e.clientX-edge.x,e.clientY-edge.y)<12
-    edge=null
-    if(!tap||!phone.matches||!active)return
-    const side=e.clientX/innerWidth
-    if(side<.3)gallery.step(-1,active)
-    else if(side>.7)gallery.step(1,active)
-  })
   playAll.onclick=()=>{
     drag=null
     let delay=0
@@ -96,7 +85,6 @@ async function start(){
       const [point]=ray.intersectObject(item.mechanism.pressTarget)
       if(point && point.distance<nearest){nearest=point.distance;hit=item;contact=point.point}
     }
-    edge=hit?null:{id:e.pointerId,x:e.clientX,y:e.clientY}
     if(hit){
       select(hit)
       hit.mechanism.contact?.(contact)

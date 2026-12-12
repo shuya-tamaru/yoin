@@ -10,7 +10,7 @@ Press, pull, flick. Light and sound linger after you let go. YOIN is a collectio
 
 Start by pulling the tip of the spiral shell to the right. Let go and watch a stream of light shoot from its opening as the shell curls back up.
 
-Touch any sculpture in the gallery. On mobile, tap **作品一覧** (Works) at the top and choose a drawing for a closer look. Tap the sculpture’s name to reopen the menu, or tap the left or right edge of the screen to move to the previous or next work. Phones open on Aureole. On desktop, choose a name or number in the top bar. To see all ten, choose **全体を表示** or **全体** (Show all), use the return arrow at the top right, or press Esc. Press Play to resume automatic motion after interacting.
+Touch any sculpture in the gallery. On mobile, tap **作品一覧** (Works) at the top and choose a drawing for a closer look. Tap the sculpture’s name to reopen the menu, or use the arrows at the left and right edges to move to the previous or next work. Phones open on Aureole. On desktop, choose a name or number in the top bar. To see all ten, choose **全体を表示** or **全体** (Show all), use the return arrow at the top right, or press Esc. Press Play to resume automatic motion after interacting.
 
 | No. | Sculpture | What to try |
 | --- | --- | --- |
