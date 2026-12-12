@@ -110,7 +110,14 @@ input::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius
 }
 @media(min-width:1441px) and (max-width:1650px){#views button{padding:0 9px}}
 #chooseWork{display:none}
+.step{display:none}
 @media(max-width:919px){
+  .step{display:flex;position:fixed;top:50%;width:34px;height:64px;margin-top:-32px;border:0;border-radius:18px;background:none;backdrop-filter:none;color:#f8eee066}
+  .step svg{width:22px;stroke-width:1.3}
+  .step,.step:hover{background:none}
+  .step:active{color:#ffc581;background:#ffffff0d}
+  #prev{left:4px}#next{right:4px}
+  .overview .step{display:none}
   #views,main h1,main small{display:none}
   header{top:12px;min-height:44px}
   #chooseWork{display:flex;white-space:nowrap;position:fixed;top:12px;left:50%;transform:translateX(-50%);width:auto;height:44px;gap:7px;background:none;border:none;backdrop-filter:none}

@@ -41,8 +41,9 @@ export function createGallery(items,camera,select){
     nav.append(button)
     return button
   })
-  function show(item,animate=true){
-    const swap=focused && item && focused!==item
+  function show(item,animate=true,direction=0){
+    const previous=focused
+    const swap=previous && item && previous!==item
     focused=item
     document.querySelector('#focus').hidden=!!item
     if(animate)select(item)
@@ -69,12 +70,22 @@ export function createGallery(items,camera,select){
     target.y+=.64
     if(shell)target.x+=.44
     const end=target.clone().addScaledVector(new T.Vector3(0,.19,.982).normalize(),distance)
-    // When swapping isolated exhibits, start just outside the new framing.
-    if(swap){
+    let outgoing
+    if(swap && direction && animate && !reduced.matches){
+      // Slide like a carousel: park the previous exhibit beside the new one and pan across.
+      const prevWidth=previous.mechanism.focusWidth??(previous.def.id==='volute'?2.65:1.8)
+      const shift=-direction*(span*camera.aspect/2+Math.max(width,prevWidth)/2+.1)
+      previous.mechanism.root.position.copy(item.mechanism.root.position).x+=shift
+      previous.mechanism.root.visible=true
+      outgoing=previous
+      aim.copy(target).x+=shift
+      camera.position.copy(end).x+=shift
+    }else if(swap){
+      // When swapping isolated exhibits, start just outside the new framing.
       aim.copy(target)
       camera.position.copy(end).lerp(target,-.16)
     }
-    flight={from:camera.position.clone(),origin:aim.clone(),end,target,t:0}
+    flight={from:camera.position.clone(),origin:aim.clone(),end,target,t:0,outgoing}
     if(!animate||reduced.matches)tick(1)
   }
   function tick(dt){
@@ -85,13 +96,24 @@ export function createGallery(items,camera,select){
       aim.lerpVectors(f.origin,f.target,s)
       camera.position.lerpVectors(f.from,f.end,s)
       camera.lookAt(aim)
-      if(f.t===1)flight=null
+      if(f.t===1){
+        if(f.outgoing && f.outgoing!==focused)f.outgoing.mechanism.root.visible=false
+        flight=null
+      }
     }
   }
   window.addEventListener('resize',()=>show(focused,false))
   window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!picker.open)show(null)})
   document.querySelector('#reset').onclick=()=>show(null)
-  select(null)
-  show(null,false)
-  return {show,tick}
+  // Step through exhibits in order, wrapping at both ends.
+  function step(direction,from=focused){
+    const index=items.indexOf(from)
+    const next=index<0?(direction>0?0:items.length-1):(index+direction+items.length)%items.length
+    show(items[next],true,direction)
+  }
+  // Phones open on the first exhibit; larger screens on the whole gallery.
+  const first=matchMedia('(max-width:919px)').matches?items[0]:null
+  select(first)
+  show(first,false)
+  return {show,step,tick}
 }
