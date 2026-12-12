@@ -1,6 +1,6 @@
 // D major pentatonic. Each sculpture owns a register within the same chord.
 const notes=[146.83,164.81,185,220,246.94,293.66,329.63,369.99,440,493.88]
-const voices={aureole:0,volute:3,resonance:5,zephyr:7,snap:8,kresling:4,latch:2,cascade:6,zigzag:3,facet:7,gyre:9,bellows:1}
+const voices={aureole:0,volute:3,resonance:5,zephyr:7,snap:8,kresling:4,latch:2,cascade:6,iris:3,facet:7,gyre:9,bellows:1}
 
 function instrument(ctx){
   const node=(source,dest)=>{source.connect(dest);return source}
@@ -59,7 +59,8 @@ function instrument(ctx){
     filter.Q.value=1.4
     const source=node(ctx.createBufferSource(),filter)
     source.buffer=air
-    source.start(time)
+    // Start somewhere new in the noise, so repeated cracks and rustles never match.
+    source.start(time,Math.random()*.8)
     source.stop(time+attack+tail)
     return filter
   }
@@ -97,9 +98,22 @@ function instrument(ctx){
     const {amp,tone}=glide
     tone.frequency.setTargetAtTime(notes[voices[id]]*2**(q*5/12),now,.036)
     amp.gain.cancelScheduledValues(now)
-    amp.gain.setTargetAtTime(.025+.083*Math.min(1,speed*14),now,.014)
+    amp.gain.setTargetAtTime((.025+.083*Math.min(1,speed*14))*(handGain[id]??1),now,.014)
     amp.gain.setTargetAtTime(0,now+.045,.085)
+    // Texture under the hand: cloth crumpling, or air drawn into the pleats.
+    const motion=Math.min(1,speed*12)
+    if(motion<.04 || now-(grains.get(id)??0)<.035)return
+    grains.set(id,now)
+    if(id==='aureole'){
+      breath(now,900+1600*Math.random(),.5*motion,.003,.05+.04*Math.random(),Math.random()-.5)
+      note(now,notes[voices[id]]*(.5-.12*q),.11*motion,.01,.16,0,1.08)
+    }else if(id==='bellows'){
+      const inhale=breath(now,360+900*q,.3*motion,.02,.1)
+      inhale.Q.value=.8
+    }
   }
+  const handGain={aureole:2.2,bellows:1.5}
+  const grains=new Map()
   let last=-1
   function release(id,q,rebound,scale=1){
     const now=ctx.currentTime
@@ -108,12 +122,18 @@ function instrument(ctx){
     const f=notes[voices[id]]
     const level=scale*Math.sqrt(q)*(.72+.23*rebound)
     const tail=.9+.6*rebound
-    const burst={aureole:.2,volute:.115,resonance:.26,zephyr:0,snap:.18,kresling:.095,latch:.08,zigzag:.065,facet:.155,gyre:0,bellows:.18}[id]
+    const burst={aureole:.19,volute:.115,resonance:.26,zephyr:0,snap:.18,kresling:.04,latch:.08,iris:.14,facet:.155,gyre:0,bellows:.18}[id]
     const t=now+burst
     if(id==='aureole'){
-      note(now,f*.5,.29*level,.028,tail,0,1.65)
-      note(now,f,.19*level,.032,tail)
-      breath(now,680,.38*level,.1,.75)
+      // A deep push of air as the crown lifts, the cloth drawing breath, then the pop.
+      note(now,f*.25,.55*level,.012,.55,0,2.1)
+      note(now,f*.5,.33*level,.028,tail,0,1.65)
+      const inflow=breath(now,320,.75*level,.12,.5)
+      inflow.frequency.setValueAtTime(320,now)
+      inflow.frequency.exponentialRampToValueAtTime(1900,t)
+      breath(t,3200,.58*level,.002,.08)
+      note(t,f,.38*level,.004,tail,0,1.5)
+      for(const [i,k] of [1.5,2,3].entries())note(t+.03*(i+1),f*k,.12*level/(1+i*.6),.006,tail*1.2,-.3+.3*i)
     }else if(id==='volute'){
       // Open the air jet with the mouth flash, then let it fall in pitch.
       const jet=breath(now,420,.69*level,t-now,.83,.22)
@@ -131,7 +151,7 @@ function instrument(ctx){
         note(t+i*.021,f*k,.135*level/(1+i*.68),.005,tail*1.48,Math.sin(i*4)*.5)
       }
       breath(t+.3,3700,.16*level,.002,.12)
-    }else if(id==='zigzag'){
+    }else if(id==='iris'){
       for(let i=0;i<5;i++){
         const hit=t+i*.052
         const pitch=notes[8-i]
@@ -141,13 +161,21 @@ function instrument(ctx){
       }
       note(t+.208,f*.5,.16*level,.012,tail)
     }else if(id==='latch'){
-      note(now,f*.5,.28*level,.01,tail,0,.53)
-      breath(now,950,.36*level,.045,.52)
+      note(now,f*.25,.36*level,.006,.4,0,1.8)
+      note(now,f*.5,.32*level,.01,tail,0,.53)
+      breath(now,950,.46*level,.045,.52)
       for(let i=0;i<4;i++)note(t+.032*i,notes[3+2*i],.105*level,.006,tail,-.3+i*.2)
     }else if(id==='kresling'){
-      note(t,f,.21*level,.003,tail*.48,0,1.17)
-      note(t,f*2.98,.08*level,.002,.22)
-      breath(t,1400,.22*level,.002,.15)
+      // Paper creases letting go one after another, ending on one hard snap.
+      let at=t
+      for(let i=0;i<7;i++){
+        crack(at,(.32+.05*i)*level,2600+4200*Math.random(),(Math.random()-.5)*.8)
+        at+=.018+.03*Math.random()
+      }
+      crack(at+.03,.95*level,5200,0)
+      note(at+.03,f*.5,.3*level,.002,.2,0,1.5)
+      note(at+.03,f*2,.16*level,.003,tail*.9)
+      note(at+.03,f*2.98,.07*level,.002,.35)
     }else if(id==='snap'){
       // Air rushes past the swinging edge, then the paper cracks open.
       const swish=breath(now,700,.42*level,t-now,.16,-.3)
@@ -168,10 +196,11 @@ function instrument(ctx){
       breath(now,4200,.12*level,.002,.08)
     }else if(id==='bellows'){
       // The exhale sweeps down through the paper, under a soft open fifth.
-      const air=breath(now,1300,.5*level,t-now+.06,.9)
-      air.frequency.setValueAtTime(1300,now)
-      air.frequency.exponentialRampToValueAtTime(380,t+.7)
-      for(const [i,k] of [1,1.5,2].entries())note(t+.04*i,f*k,.15*level/(1+i*.5),.09,tail*1.3,-.2+.2*i)
+      const air=breath(now,1500,.85*level,t-now+.06,1.05)
+      air.frequency.setValueAtTime(1500,now)
+      air.frequency.exponentialRampToValueAtTime(360,t+.8)
+      note(t,f*.5,.34*level,.03,.6,0,1.6)
+      for(const [i,k] of [1,1.5,2,3].entries())note(t+.04*i,f*k,.24*level/(1+i*.5),.07,tail*1.4,-.3+.2*i)
     }else if(id==='zephyr'){
       breath(now,1800,.23*level,.18,.8)
       for(let i=0;i<5;i++)note(now+i*.18,notes[5+i]*2,.074*level,.012,tail,-.48+i*.24)
@@ -185,10 +214,30 @@ function instrument(ctx){
       note(t+i*.063,pitch,.046*level*.82**i,.008,.85+.17*i,(i-1.5)*.3)
     }
   }
-  function click(index,scale=1){
+  // A dry, bright transient: a crease or a catch giving way.
+  function crack(time,level,hz,pan=0){
+    const snap=breath(time,hz,level,.0008,.022+.02*Math.random(),pan)
+    snap.Q.value=.7
+    breath(time+.002,hz*.45,level*.45,.001,.04,pan)
+  }
+  function click(id,index,scale=1){
     const now=ctx.currentTime
-    note(now,notes[7-index],.17*scale,.002,.19,0,1.44)
-    breath(now,1750,.23*scale,.002,.095)
+    if(id==='kresling'){
+      // Each tier folds with a crisp paper snap and a small knock.
+      crack(now,.62*scale,4200+600*index,(index-1.5)*.25)
+      note(now,notes[6-index]*2,.1*scale,.002,.12,0,1.3)
+      note(now,notes[6-index]*.5,.14*scale,.003,.09,0,1.6)
+    }else if(id==='latch'){
+      // A weighted catch: a low thud, the pawl's click, and a ring that climbs per detent.
+      const stage=3-index
+      note(now,notes[2]*.5,.34*scale,.003,.16,0,2)
+      crack(now+.004,.55*scale,3400,0)
+      breath(now,520,.28*scale,.002,.07)
+      note(now+.012,notes[3+2*stage]*2,.14*scale,.003,.42+.1*stage,(stage-1.5)*.25)
+    }else{
+      note(now,notes[7-index],.17*scale,.002,.19,0,1.44)
+      breath(now,1750,.23*scale,.002,.095)
+    }
   }
   function tile(index,pan,scale=1){
     const now=ctx.currentTime
@@ -272,7 +321,7 @@ export function createSound(){
       const level=auto=>muted||!voice.audible?0:auto?AUTO:1
       return Object.assign(voice,{
         drag(q,distance){if(!muted)synth?.drag(id,q,distance)},
-        click(index,auto=false){const s=level(auto);if(s)synth?.click(index,s)},
+        click(index,auto=false){const s=level(auto);if(s)synth?.click(id,index,s)},
         tile(index,pan,auto=false){const s=level(auto);if(s)synth?.tile(index,pan,s)},
         release(q,rebound,auto=false){const s=level(auto);if(s)synth?.release(id,q,rebound,s)},
         hum(amount,auto=false){synth?.hum(voice,id,amount*level(auto))}

@@ -22,7 +22,7 @@ Touch any sculpture in the gallery. On mobile, tap **作品一覧** (Works) at t
 | 06 | Kresling · 折り筒 | Press down to fold four tiers in sequence. Release to watch light travel around the rim. |
 | 07 | Latch · 蓄光 | Tap the tower or **押す** (Press) to lock one tier at a time. All four spring up on the fourth tap. |
 | 08 | Cascade · 波紋 | Tap or trace the tiles to send a ripple across the cube. You can also press **波を送る** (Send a wave). |
-| 09 | Zigzag · 菱形 | Pull either end outward and release. Light and metallic notes travel inward from both ends. |
+| 09 | Iris · 円環 | Pull outward to open the ring flat, or push inward to close it into a dome. Let go and it pulses, bursting into a ring of light as it snaps through rest. |
 | 10 | Facet · 結晶 | Tap a face or press down and release. Twenty triangles open to reveal a glowing core. |
 | 11 | Gyre · 独楽 | Trace a circle around the top and let go. It spins, wobbles as it slows, and comes to rest with a singing-bowl tone. Tap it or press **回す** (Spin) to spin it too. |
 | 12 | Bellows · 蛇腹 | Pull up and release. The pleats fold back and breathe light from the top. |

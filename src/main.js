@@ -102,6 +102,16 @@ async function start(){
     if(hit){
       select(hit)
       hit.mechanism.contact?.(contact)
+      if(hit.motion.radial){
+        // Track the finger's distance from the ring's centre on screen.
+        const centre=hit.mechanism.root.localToWorld(hit.mechanism.pivot.clone()).project(camera)
+        const cx=(centre.x+1)*innerWidth/2,cy=(1-centre.y)*innerHeight/2
+        drag={id:e.pointerId,radial:hit.motion,cx,cy,r0:Math.hypot(e.clientX-cx,e.clientY-cy),
+          units:2*nearest*Math.tan(camera.fov*Math.PI/360)/innerHeight}
+        canvas.setPointerCapture(e.pointerId)
+        syncPlay()
+        return
+      }
       if(hit.motion.spin){
         // Track the finger's angle around the top's centre on screen.
         const centre=hit.mechanism.root.localToWorld(hit.mechanism.pivot.clone()).project(camera)
@@ -128,16 +138,17 @@ async function start(){
       drag.aim=hit.mechanism.aim
       drag.reach=hit.mechanism.reach
       drag.tap=hit.mechanism.tap
-      if(hit.mechanism.outward){
-        drag.side=Math.sign(hit.mechanism.root.worldToLocal(contact).x)
-        drag.outward=hit.mechanism.outward
-      }
       drag.units=2*nearest*Math.tan(camera.fov*Math.PI/360)/innerHeight
       canvas.setPointerCapture(e.pointerId)
     }
   },true)
   canvas.addEventListener('pointermove',e=>{
     if(drag?.id!==e.pointerId)return
+    if(drag.radial){
+      // About a third of a unit outward opens it fully; inward closes it.
+      drag.radial.radial((Math.hypot(e.clientX-drag.cx,e.clientY-drag.cy)-drag.r0)*drag.units/.3)
+      return
+    }
     if(drag.spin){
       const angle=Math.atan2(e.clientY-drag.cy,e.clientX-drag.cx)
       // Screen y points down, so a clockwise stroke on screen is a positive angle.
@@ -176,12 +187,18 @@ async function start(){
       syncPlay()
       return
     }
-    const delta=drag.outward?dx*(drag.side||Math.sign(dx)):drag.horizontal?dx:drag.upward?-dy:dy
-    drag.motion.press(drag.start+delta*drag.units/(drag.outward??(drag.horizontal ? .72 : .8)))
+    const delta=drag.horizontal?dx:drag.upward?-dy:dy
+    drag.motion.press(drag.start+delta*drag.units/(drag.horizontal ? .72 : .8))
     if(button.title==='一時停止')syncPlay()
   },true)
   function lift(e){
     if(drag?.id!==e.pointerId)return
+    if(drag.radial){
+      drag.radial.release()
+      drag=null
+      syncPlay()
+      return
+    }
     if(drag.spin){
       drag.spin.release()
       drag=null

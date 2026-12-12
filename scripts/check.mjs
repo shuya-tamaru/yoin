@@ -362,32 +362,55 @@ assert.equal(ripple.q,0)
 assert.ok(cube.children.filter(o=>o.isPoints).every(o=>!o.visible))
 console.log('Cascade adjacency, wave timing, sound and fade OK')
 
-import { create as createZigzag,linkage } from '../src/mechanisms/zigzag/index.js'
+import { create as createIris,radius as irisRadius,band,dome } from '../src/mechanisms/iris/index.js'
 for(const aspect of [1,1.8,2.6]){
   const {positions}=arrange(9,aspect)
   assert.equal(new Set(positions.map(p=>p[0])).size,3)
   assert.equal(new Set(positions.map(p=>p[1])).size,3)
 }
-for(const q of [-.6,0,.25,.62,1]){
-  const p=linkage(q)
-  assert.deepEqual(p[6],[0,.607])
-  assert.equal(p[0][0],-p[12][0])
-  for(let k=0;k<12;k+=3){
-    for(const a of [k,k+3])for(const b of [k+1,k+2]){
-      assert.ok(Math.abs(Math.hypot(p[a][0]-p[b][0],p[a][1]-p[b][1])-.394)<1e-6)
-    }
+// Every scissor rod keeps its length while the ring opens and closes.
+{
+  const theta=2*Math.PI/14
+  for(const x of [-1,-.5,0,.5,1]){
+    const R=irisRadius(x),w=band(R),inner=R-w/2,outer=R+w/2
+    const length=Math.hypot(outer*Math.cos(theta)-inner,outer*Math.sin(theta))
+    assert.ok(Math.abs(length-.26)<1e-6)
   }
+  assert.ok(irisRadius(1)>irisRadius(0) && irisRadius(0)>irisRadius(-1))
+  // Closing domes it toward the viewer; fully open it lies flat.
+  assert.ok(dome(-1)>dome(0) && dome(0)>dome(1) && dome(1)===0)
 }
-const zig=createZigzag()
-const jets=zig.root.children.filter(o=>o.isPoints)
-zig.release(1,0)
-zig.update(.9,.07)
-assert.deepEqual(jets.map((o,i)=>o.visible?i:null).filter(i=>i!==null),[0,12])
-for(let frame=8;frame<=34;frame++)zig.update(.2,frame/100)
-assert.ok(jets.every(o=>o.visible))
-zig.update(0,2)
-assert.ok(jets.every(o=>!o.visible))
-console.log('Zigzag link lengths, fixed pivot, symmetric burst and gallery OK')
+{
+  const iris=createIris(),calls=[]
+  const ring=iris.createMotion(false,0,{drag(){},release:(q,r,auto)=>calls.push(['release',+q.toFixed(2),!!auto])})
+  const tick=n=>{for(let i=0;i<n;i++)ring.tick(1/60)}
+  // Pull opens, push closes past rest, and the slider still opens it.
+  ring.radial(.8);assert.equal(ring.q,.8)
+  ring.radial(-.6);assert.equal(ring.q,.6)
+  ring.release()
+  assert.deepEqual(calls,[['release',.6,false]])
+  const frame=iris.root.children.find(o=>o.isGroup)
+  const jets=frame.children.filter(o=>o.isPoints)
+  assert.equal(jets.length,14)
+  // It bursts once, as it first snaps through rest, then pulses down and settles.
+  let bursts=0,lit=false
+  for(let i=0;i<240;i++){
+    ring.tick(1/60)
+    const now=jets.some(o=>o.visible)
+    if(now&&!lit)bursts++
+    lit=now
+  }
+  assert.equal(bursts,1)
+  tick(300)
+  assert.equal(ring.q,0)
+  ring.press(.5);assert.equal(ring.q,.5);ring.release()
+  // Autoplay alternates opening and closing, flagged as automatic.
+  calls.length=0
+  ring.toggle()
+  tick(60*9)
+  assert.ok(calls.length>=2 && calls.every(c=>c[2]))
+}
+console.log('Iris rod lengths, push and pull, single burst and autoplay OK')
 
 import { create as createFacet } from '../src/mechanisms/facet/index.js'
 const facet=createFacet()
