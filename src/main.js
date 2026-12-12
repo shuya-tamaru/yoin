@@ -66,7 +66,7 @@ async function start(){
     advance.hidden=!item.motion.advance
     advance.textContent=item.mechanism.action??'押す'
     $('label[for=q]').textContent=item.mechanism.label??'圧縮'
-    $('#gesture').textContent=item.mechanism.gesture??(item.mechanism.axis==='x'?'右に引いて離す':'下に押して離す')
+    $('#gesture').textContent=item.mechanism.gesture??(item.mechanism.axis==='x'?'右に引いて離す':item.mechanism.axis==='up'?'上に引いて離す':'下に押して離す')
     syncPlay()
   }
   const gallery=createGallery(items,camera,select)
@@ -102,6 +102,16 @@ async function start(){
     if(hit){
       select(hit)
       hit.mechanism.contact?.(contact)
+      if(hit.motion.spin){
+        // Track the finger's angle around the top's centre on screen.
+        const centre=hit.mechanism.root.localToWorld(hit.mechanism.pivot.clone()).project(camera)
+        const cx=(centre.x+1)*innerWidth/2,cy=(1-centre.y)*innerHeight/2
+        drag={id:e.pointerId,spin:hit.motion,cx,cy,angle:Math.atan2(e.clientY-cy,e.clientX-cx)}
+        canvas.setPointerCapture(e.pointerId)
+        hit.motion.spin(0)
+        syncPlay()
+        return
+      }
       if(hit.motion.trace){
         drag={id:e.pointerId,trace:hit.motion.trace,target:hit.mechanism.pressTarget}
         canvas.setPointerCapture(e.pointerId)
@@ -114,8 +124,9 @@ async function start(){
         syncPlay()
         return
       }
-      drag={id:e.pointerId,x:e.clientX,y:e.clientY,active:false,motion:hit.motion,horizontal:hit.mechanism.axis==='x',sweep:hit.mechanism.sweep}
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,active:false,motion:hit.motion,horizontal:hit.mechanism.axis==='x',upward:hit.mechanism.axis==='up',sweep:hit.mechanism.sweep}
       drag.aim=hit.mechanism.aim
+      drag.reach=hit.mechanism.reach
       drag.tap=hit.mechanism.tap
       if(hit.mechanism.outward){
         drag.side=Math.sign(hit.mechanism.root.worldToLocal(contact).x)
@@ -127,6 +138,14 @@ async function start(){
   },true)
   canvas.addEventListener('pointermove',e=>{
     if(drag?.id!==e.pointerId)return
+    if(drag.spin){
+      const angle=Math.atan2(e.clientY-drag.cy,e.clientX-drag.cx)
+      // Screen y points down, so a clockwise stroke on screen is a positive angle.
+      const delta=Math.atan2(Math.sin(angle-drag.angle),Math.cos(angle-drag.angle))
+      drag.angle=angle
+      drag.spin.spin(delta)
+      return
+    }
     if(drag.trace){
       ray.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},camera)
       const [hit]=ray.intersectObject(drag.target)
@@ -141,7 +160,7 @@ async function start(){
       drag.start=drag.motion.q
     }
     if(drag.sweep){
-      const scale=drag.units/.85
+      const scale=drag.units/(drag.reach??.85)
       drag.sweep(Math.sign(dx)||1)
       drag.motion.press(Math.abs(dx)*scale,Math.abs(dx-(drag.dx??0))*scale)
       drag.dx=dx
@@ -157,12 +176,18 @@ async function start(){
       syncPlay()
       return
     }
-    const delta=drag.outward?dx*(drag.side||Math.sign(dx)):drag.horizontal?dx:dy
+    const delta=drag.outward?dx*(drag.side||Math.sign(dx)):drag.horizontal?dx:drag.upward?-dy:dy
     drag.motion.press(drag.start+delta*drag.units/(drag.outward??(drag.horizontal ? .72 : .8)))
     if(button.title==='一時停止')syncPlay()
   },true)
   function lift(e){
     if(drag?.id!==e.pointerId)return
+    if(drag.spin){
+      drag.spin.release()
+      drag=null
+      syncPlay()
+      return
+    }
     if((drag.aim||drag.tap) && !drag.active && e.type==='pointerup'){
       drag.motion.press(.84)
       syncPlay()

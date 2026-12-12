@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { createMotion } from '../src/core/motion.js'
-import { arrange } from '../src/core/gallery.js'
+import { arrange,stage } from '../src/core/gallery.js'
 
 assert.deepEqual(arrange(3,2).positions.map(p=>p[0]),[-1.98,0,1.98])
 assert.equal(arrange(3,1).positions[2][0],0)
@@ -16,6 +16,14 @@ for(const aspect of [.5,1,2,3]){
       assert.ok(Math.abs(y)+.9<=span/2)
     }
   }
+}
+// Wide screens step the upper rows back and turn each row's ends inward.
+{
+  const tiers=stage(arrange(12,2.4).positions)
+  const front=tiers.slice(6),back=tiers.slice(0,6)
+  assert.ok(back.every(b=>b.position[2]<Math.min(...front.map(f=>f.position[2]))))
+  for(const {position:[x,,z],turn} of tiers)assert.ok(x>0?turn<0:x<0?turn>0:turn===0)
+  assert.ok(front[0].position[2]<front[2].position[2])
 }
 console.log('Gallery layout and framing OK')
 
@@ -149,7 +157,7 @@ for(const sign of [-1,1]){
   snap.release(1,1)
   snap.update(0,1.06)
   assert.ok(sign*pos.getX(mid)>.42)
-  snap.update(0,1.14)
+  snap.update(0,1.2)
   const trails=snap.root.children.filter(o=>o.isPoints)
   assert.equal(trails.length,11)
   for(const trail of trails){
@@ -375,3 +383,55 @@ for(let i=26;i<=280;i++)facet.update(0,.2+i*.01)
 assert.ok(plates.every(p=>Math.abs(p.position.length()-restDistance)<1e-5))
 assert.ok(trails.every(t=>!t.visible))
 console.log('Facet contact, contraction, separation and return OK')
+
+// Twelve works fill a phone's overview as four full rows of three.
+assert.equal(arrange(12,.68).positions.length,12)
+assert.deepEqual(Object.values(arrange(12,.68).positions.reduce((rows,[,y])=>({...rows,[y]:(rows[y]??0)+1}),{})),[3,3,3,3])
+
+import { create as createGyre,friction } from '../src/mechanisms/gyre/index.js'
+assert.ok(friction(0)>friction(1) && friction(1)>friction(4))
+const gyre=createGyre(),spins=[]
+const spinner=gyre.createMotion(false,0,{
+  drag(){},release:(q,r,auto)=>spins.push(['release',+q.toFixed(2),!!auto]),hum:(level)=>spins.push(level)
+})
+const gyreTick=n=>{for(let i=0;i<n;i++)spinner.tick(1/60)}
+// A tap flicks the top; a stroke around it drives the speed.
+spinner.spin(0)
+spinner.release()
+assert.ok(spinner.q>.3 && spinner.q<.33)
+assert.deepEqual(spins.find(e=>Array.isArray(e)),['release',.32,false])
+for(let i=0;i<40;i++)spinner.spin(.2)
+spinner.release()
+assert.ok(spinner.q>.9)
+const fast=spinner.q
+gyreTick(120)
+assert.ok(spinner.q<fast && spinner.q>.3)
+gyreTick(60*30)
+assert.equal(spinner.q,0)
+assert.equal(spins.at(-1),0)
+// Autoplay spins it again once it has slowed, flagged as automatic.
+spinner.toggle()
+gyreTick(60)
+assert.ok(spinner.q>.7)
+assert.ok(spins.some(e=>Array.isArray(e)&&e[2]))
+console.log('Gyre tap flick, stroke drive, friction and autoplay OK')
+
+import { create as createBellows,height,depth } from '../src/mechanisms/bellows/index.js'
+assert.ok(height(1)>height(0) && height(-.5)>=.3)
+// Panels keep their width: folds deepen as the bellows close, and never go flat.
+assert.ok(depth(height(-.5))>depth(height(0)) && depth(height(0))>depth(height(1)) && depth(height(1))>0)
+const bellows=createBellows()
+assert.equal(bellows.axis,'up')
+const pleatsGeo=bellows.pressTarget.geometry.attributes.position
+const tops=()=>{let y=0;for(let i=0;i<pleatsGeo.count;i++)y=Math.max(y,pleatsGeo.getY(i));return y}
+bellows.update(0,0)
+const closed=tops()
+bellows.update(1,.1)
+assert.ok(tops()>closed+.3)
+const exhale=bellows.root.children.find(o=>o.isPoints&&o.userData.burstSize===2400)
+bellows.release(1,.1)
+bellows.update(0,.3)
+assert.ok(exhale.visible)
+bellows.update(0,3)
+assert.ok(!exhale.visible)
+console.log('Bellows pleat geometry, upward travel and exhale OK')

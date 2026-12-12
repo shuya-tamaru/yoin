@@ -4,13 +4,13 @@
 
 [![All ten YOIN sculptures with light streaming from Volute. Open the interactive gallery.](docs/yoin.jpg)](https://shuya-tamaru.github.io/yoin/)
 
-Press, pull, flick. Light and sound linger after you let go. YOIN is a collection of ten kinetic sculptures built with Three.js and the Web Audio API.
+Press, pull, flick, spin. Light and sound linger after you let go. YOIN is a collection of twelve kinetic sculptures built with Three.js and the Web Audio API.
 
 ## Explore the sculptures
 
 Start by pulling the tip of the spiral shell to the right. Let go and watch a stream of light shoot from its opening as the shell curls back up.
 
-Touch any sculpture in the gallery. On mobile, tap **作品一覧** (Works) at the top and choose a drawing for a closer look. Tap the sculpture’s name to reopen the menu, or use the arrows at the left and right edges to move to the previous or next work. Phones open on Aureole. On desktop, choose a name or number in the top bar. To see all ten, choose **全体を表示** or **全体** (Show all), use the return arrow at the top right, or press Esc. Press Play to resume automatic motion after interacting.
+Touch any sculpture in the gallery. On mobile, tap **作品一覧** (Works) at the top and choose a drawing for a closer look. Tap the sculpture’s name to reopen the menu, or use the arrows at the left and right edges to move to the previous or next work. Phones open on Aureole. On desktop, choose a name or number in the top bar. To see all twelve, choose **全体を表示** or **全体** (Show all), use the return arrow at the top right, or press Esc. Press Play to resume automatic motion after interacting.
 
 | No. | Sculpture | What to try |
 | --- | --- | --- |
@@ -24,6 +24,8 @@ Touch any sculpture in the gallery. On mobile, tap **作品一覧** (Works) at t
 | 08 | Cascade · 波紋 | Tap or trace the tiles to send a ripple across the cube. You can also press **波を送る** (Send a wave). |
 | 09 | Zigzag · 菱形 | Pull either end outward and release. Light and metallic notes travel inward from both ends. |
 | 10 | Facet · 結晶 | Tap a face or press down and release. Twenty triangles open to reveal a glowing core. |
+| 11 | Gyre · 独楽 | Trace a circle around the top and let go. It spins, wobbles as it slows, and comes to rest with a singing-bowl tone. Tap it or press **回す** (Spin) to spin it too. |
+| 12 | Bellows · 蛇腹 | Pull up and release. The pleats fold back and breathe light from the top. |
 
 To resume all sculptures after interacting with them, select **全再生** (Play all) beside the speaker at the top left. It keeps your current view and leaves sculptures already playing in motion.
 

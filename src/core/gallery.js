@@ -21,6 +21,17 @@ export function arrange(count,aspect){
   return best
 }
 
+// On wide screens the rows step back like tiers in a hall, and each row bows
+// gently away from the viewer, its ends turned toward the centre.
+export const TIER={depth:1.7,lift:-.42,curve:.05,view:.34,zoom:1.08}
+export function stage(positions){
+  const levels=[...new Set(positions.map(p=>p[1]))].sort((a,b)=>a-b)
+  return positions.map(([x,y])=>{
+    const tier=levels.indexOf(y)
+    return {position:[x,y+tier*TIER.lift,-tier*TIER.depth-TIER.curve*x*x],turn:-Math.atan(2*TIER.curve*x)}
+  })
+}
+
 export function createGallery(items,camera,select){
   const aim=new T.Vector3()
   const nav=document.querySelector('#views')
@@ -56,20 +67,26 @@ export function createGallery(items,camera,select){
     const bottom=compact?130:90
     const usable=Math.max(.46,1-(top+bottom)/innerHeight)
     const grid=arrange(items.length,camera.aspect/usable)
+    const tiers=!compact && innerWidth>=920
+    const placed=tiers?stage(grid.positions):grid.positions.map(position=>({position,turn:0}))
     items.forEach((entry,i)=>{
-      entry.mechanism.root.position.fromArray(grid.positions[i])
+      entry.mechanism.root.position.fromArray(placed[i].position)
+      // Exhibits face the camera squarely once one is in focus.
+      entry.mechanism.root.rotation.y=item?0:placed[i].turn
       entry.mechanism.root.visible=!item||entry===item
     })
     const shell=item?.def.id==='volute'
     const width=item?.mechanism.focusWidth??(shell?2.65:1.8)
-    const span=item?Math.max(1.79/usable,width/camera.aspect):grid.span/usable
+    const span=item?Math.max(1.79/usable,width/camera.aspect):grid.span/usable*(tiers?TIER.zoom:1)
     const distance=span/(2*Math.tan(camera.fov*Math.PI/360))+.38
     camera.far=Math.max(40,distance*2+20)
     camera.updateProjectionMatrix()
     const target=item?item.mechanism.root.position.clone():new T.Vector3()
+    // Aim the overview at the middle of the tiers rather than the front row.
+    if(!item&&tiers)for(const {position} of placed)target.add(new T.Vector3(...position).divideScalar(placed.length))
     target.y+=.64
     if(shell)target.x+=.44
-    const end=target.clone().addScaledVector(new T.Vector3(0,.19,.982).normalize(),distance)
+    const end=target.clone().addScaledVector(new T.Vector3(0,!item&&tiers?TIER.view:.19,.982).normalize(),distance)
     let outgoing
     if(swap && direction && animate && !reduced.matches){
       // Slide like a carousel: park the previous exhibit beside the new one and pan across.

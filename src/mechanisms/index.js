@@ -9,6 +9,8 @@ export const mechanisms = [
   {id:'cascade', title:'波紋', english:'Cascade', load: () => import('./cascade/index.js')},
   {id:'zigzag', title:'菱形', english:'Zigzag', load: () => import('./zigzag/index.js')},
   {id:'facet', title:'結晶', english:'Facet', load: () => import('./facet/index.js')},
+  {id:'gyre', title:'独楽', english:'Gyre', load: () => import('./gyre/index.js')},
+  {id:'bellows', title:'蛇腹', english:'Bellows', load: () => import('./bellows/index.js')},
 ]
 
 // Each entry creates an independently animated instance in the same scene.
@@ -23,4 +25,6 @@ export const layout = [
   {type:'cascade',delay:1.42},
   {type:'zigzag',delay:2.46},
   {type:'facet',delay:3.24},
+  {type:'gyre',delay:1.1},
+  {type:'bellows',delay:2.2},
 ]

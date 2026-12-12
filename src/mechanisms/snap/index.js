@@ -7,11 +7,13 @@ const folds=10, cols=folds*12, rows=56
 const length=1.075, foot=.176
 const smooth=T.MathUtils.smoothstep
 
+// Bend at the free edge, in radians, and how much of it gathers toward the tip.
+const reach=2.15, whip=1.45
 // Damped recoil with zero initial speed. The bend reaches the free edge last.
 function response(t,rebound){
   if(t<=0)return 1
-  const decay=4.6*decayScale(rebound)
-  const swing=Math.exp(-decay*t)*(Math.cos(17*t)+decay/17*Math.sin(17*t))
+  const decay=3.3*decayScale(rebound)
+  const swing=Math.exp(-decay*t)*(Math.cos(16*t)+decay/16*Math.sin(16*t))
   const settle=(1+20*t)*Math.exp(-20*t)
   return T.MathUtils.lerp(settle,swing,Math.min(1,rebound))
 }
@@ -45,6 +47,8 @@ export function create(){
   })
 
   let side=1, start=-10, force=0, previousTime=0
+  // While held, each row trails the one below it, so a swing whips the tip.
+  const follow=new Float32Array(rows+1)
   function sweep(sign){side=sign}
   function grab(){force=0}
   function release(q,time){
@@ -59,19 +63,21 @@ export function create(){
     const ringing=force>0 && age<2.8
     const power=ringing?force*(1-smooth(age,2.3,2.8)):0
     const held=ringing?0:Math.max(0,q)
-    const peak=power*Math.exp(-(((age-.135)/.048)**2))
-    flash.value=peak+.34*drive
-    energy.value=held+2.6*peak+1.6*drive
+    const peak=power*Math.exp(-(((age-.18)/.05)**2))
+    flash.value=1.6*peak+.34*drive
+    energy.value=held+3.4*peak+1.6*drive
     const idle=.032*Math.sin(2.1*time)
     for(let j=1;j<=rows;j++){
       const h=(j-.5)/rows
-      const bend=held+power*response(age-.108*h*h,rebound)
-      tilt[j]=h*(idle+1.36*side*bend)
+      follow[j]+=(held-follow[j])*(1-Math.exp(-dt/(.012+.085*h*h)))
+      if(ringing)follow[j]=0
+      const bend=follow[j]+power*response(age-.12*h*h,rebound)
+      tilt[j]=h*idle+reach*side*bend*h**whip
     }
 
     // Integrate each pleat from its fixed socket, keeping strip length constant.
     // The fan gathers under tension and opens as it passes through vertical.
-    const opening=.45-.20*Math.min(1,Math.abs(tilt[rows])/1.36)+.055*peak
+    const opening=.45-.20*Math.min(1,Math.abs(tilt[rows])/reach)+.16*peak
     for(let i=0;i<=cols;i++){
       const s=2*i/cols-1
       const crease=Math.asin(.995*Math.cos(i*folds*2*Math.PI/cols))/1.47
@@ -94,16 +100,16 @@ export function create(){
     geometry.computeBoundingSphere()
 
     // A single impulse across the whole moving edge near maximum return speed.
-    const pulse=power*(smooth(age,.083,.192)-smooth(age-dt,.083,.192))
+    const pulse=power*(smooth(age,.13,.24)-smooth(age-dt,.13,.24))
     const manual=drive*dt*.28
     for(const o of outlets){
       o.origin.fromBufferAttribute(pos,o.index)
       const sign=pulse>0?-side:side
       o.direction.set(1.26*sign,.31-sign*.94*o.spread,.15)
-      o.emit(time,.48*pulse+manual,Math.min(1,drive+(pulse>0?power:0)))
+      o.emit(time,.85*pulse+manual,Math.min(1,drive+(pulse>0?1.4*power:0)))
     }
   }
   update(0,0)
-  return {root,pressTarget:fan,axis:'x',sweep,grab,release,update,focusWidth:2.3,
+  return {root,pressTarget:fan,axis:'x',sweep,grab,release,update,focusWidth:2.5,reach:.6,
     label:'しなり',gesture:'左右どちらかに引いて離す'}
 }

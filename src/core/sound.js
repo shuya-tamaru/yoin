@@ -1,6 +1,6 @@
 // D major pentatonic. Each sculpture owns a register within the same chord.
 const notes=[146.83,164.81,185,220,246.94,293.66,329.63,369.99,440,493.88]
-const voices={aureole:0,volute:3,resonance:5,zephyr:7,snap:8,kresling:4,latch:2,cascade:6,zigzag:3,facet:7}
+const voices={aureole:0,volute:3,resonance:5,zephyr:7,snap:8,kresling:4,latch:2,cascade:6,zigzag:3,facet:7,gyre:9,bellows:1}
 
 function instrument(ctx){
   const node=(source,dest)=>{source.connect(dest);return source}
@@ -108,7 +108,7 @@ function instrument(ctx){
     const f=notes[voices[id]]
     const level=scale*Math.sqrt(q)*(.72+.23*rebound)
     const tail=.9+.6*rebound
-    const burst={aureole:.2,volute:.115,resonance:.26,zephyr:0,snap:.135,kresling:.095,latch:.08,zigzag:.065,facet:.155}[id]
+    const burst={aureole:.2,volute:.115,resonance:.26,zephyr:0,snap:.18,kresling:.095,latch:.08,zigzag:.065,facet:.155,gyre:0,bellows:.18}[id]
     const t=now+burst
     if(id==='aureole'){
       note(now,f*.5,.29*level,.028,tail,0,1.65)
@@ -148,6 +148,30 @@ function instrument(ctx){
       note(t,f,.21*level,.003,tail*.48,0,1.17)
       note(t,f*2.98,.08*level,.002,.22)
       breath(t,1400,.22*level,.002,.15)
+    }else if(id==='snap'){
+      // Air rushes past the swinging edge, then the paper cracks open.
+      const swish=breath(now,700,.42*level,t-now,.16,-.3)
+      swish.frequency.setValueAtTime(700,now)
+      swish.frequency.exponentialRampToValueAtTime(3200,t)
+      breath(t,5200,.85*level,.001,.07,.25)
+      breath(t+.004,2400,.6*level,.002,.24)
+      note(t,f*.25,.3*level,.002,.22,0,2.2)
+      note(t,f*.5,.2*level,.003,.34,0,1.94)
+      note(t+.01,2*f,.11*level,.006,tail)
+    }else if(id==='gyre'){
+      // A struck bowl: detuned pairs beat slowly over inharmonic partials.
+      for(const [k,ratio] of [1,2.76,5.4].entries()){
+        for(const detune of [-.6,.6]){
+          note(now,f*ratio+detune*(k+1),.1*level/(1+1.6*k),.004,tail*(2.3-.5*k),detune*.5)
+        }
+      }
+      breath(now,4200,.12*level,.002,.08)
+    }else if(id==='bellows'){
+      // The exhale sweeps down through the paper, under a soft open fifth.
+      const air=breath(now,1300,.5*level,t-now+.06,.9)
+      air.frequency.setValueAtTime(1300,now)
+      air.frequency.exponentialRampToValueAtTime(380,t+.7)
+      for(const [i,k] of [1,1.5,2].entries())note(t+.04*i,f*k,.15*level/(1+i*.5),.09,tail*1.3,-.2+.2*i)
     }else if(id==='zephyr'){
       breath(now,1800,.23*level,.18,.8)
       for(let i=0;i<5;i++)note(now+i*.18,notes[5+i]*2,.074*level,.012,tail,-.48+i*.24)
@@ -173,7 +197,27 @@ function instrument(ctx){
     note(now,f*5,.023*scale,.002,.085,pan)
     breath(now,3100,.13*scale,.001,.062)
   }
-  return {master,score,drag,release,click,tile}
+  // A sustained voice that follows a level every frame, such as a spinning top.
+  const hums=new Map()
+  function hum(key,id,level){
+    const now=ctx.currentTime
+    if(!hums.has(key)){
+      if(level<=0)return
+      const amp=gain(0,bus)
+      const f=notes[voices[id]]
+      const tones=[[1,-.7,.032],[1,.7,.032],[2.76,-1.1,.011],[2.76,1.1,.011]].map(([ratio,detune,share])=>{
+        const tone=osc(f*ratio+detune,gain(share,amp))
+        tone.start()
+        return {tone,ratio,detune}
+      })
+      hums.set(key,{amp,tones,f})
+    }
+    const h=hums.get(key)
+    // The pitch sags slightly as the top slows.
+    for(const t of h.tones)t.tone.frequency.setTargetAtTime(h.f*t.ratio*(.985+.015*level)+t.detune,now,.1)
+    h.amp.gain.setTargetAtTime(level*level,now,.08)
+  }
+  return {master,score,drag,release,click,tile,hum}
 }
 
 export function createSound(){
@@ -230,7 +274,8 @@ export function createSound(){
         drag(q,distance){if(!muted)synth?.drag(id,q,distance)},
         click(index,auto=false){const s=level(auto);if(s)synth?.click(index,s)},
         tile(index,pan,auto=false){const s=level(auto);if(s)synth?.tile(index,pan,s)},
-        release(q,rebound,auto=false){const s=level(auto);if(s)synth?.release(id,q,rebound,s)}
+        release(q,rebound,auto=false){const s=level(auto);if(s)synth?.release(id,q,rebound,s)},
+        hum(amount,auto=false){synth?.hum(voice,id,amount*level(auto))}
       })
     }
   }
