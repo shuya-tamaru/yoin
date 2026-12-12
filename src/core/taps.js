@@ -1,6 +1,5 @@
-// With ?taps in the URL, draw a glowing ring under each touch so screen recordings show the gesture.
+// Draw a glowing ring under each touch so the gesture stays visible, even in screen recordings.
 export function setupTaps(){
-  if(!new URLSearchParams(location.search).has('taps'))return
   const tint=document.querySelector('#tint')
   const live=new Map()
   const place=(ring,e)=>{ring.style.translate=`${e.clientX}px ${e.clientY}px`}

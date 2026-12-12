@@ -40,7 +40,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the [gallery](http://127.0.0.1:5173/) or [test two independent instances of Aureole](http://127.0.0.1:5173/?demo=pair). If the port is busy, use the URL printed by Vite. For screen recordings, add `?taps` to the URL to show a glowing ring wherever you touch.
+Open the [gallery](http://127.0.0.1:5173/) or [test two independent instances of Aureole](http://127.0.0.1:5173/?demo=pair). If the port is busy, use the URL printed by Vite.
 
 Run `pnpm check` to test the sculptures and `pnpm build` to generate the production files. Each push to `main` triggers GitHub Actions to run the checks, build the site, and publish `dist` to GitHub Pages.
 

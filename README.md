@@ -40,7 +40,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-[通常表示](http://127.0.0.1:5173/) または [光球を2つ並べるテスト](http://127.0.0.1:5173/?demo=pair) を開きます。ポートが使用中の場合は Vite が表示する URL を使ってください。画面収録用に、URL に `?taps` を付けるとタップ位置に光るリングを表示します。
+[通常表示](http://127.0.0.1:5173/) または [光球を2つ並べるテスト](http://127.0.0.1:5173/?demo=pair) を開きます。ポートが使用中の場合は Vite が表示する URL を使ってください。
 
 `pnpm check` で動作を検証し、`pnpm build` で本番用ファイルを生成します。`main` への push ごとに GitHub Actions がテストとビルドを行い、`dist` の内容を GitHub Pages に公開します。
 
