@@ -1,3 +1,8 @@
+// Preserve the original curve through 200%, then ease off so the spring settles.
+export function decayScale(rebound){
+  return rebound>2 ? 1/(2+.5*(rebound-2)) : 2**Math.min(0,1-rebound)
+}
+
 export function createMotion(mechanism,auto=true,delay=0,voice){
   if(mechanism.createMotion)return mechanism.createMotion(auto,delay,voice)
   const {stiffness=115,damping:base=14}=mechanism.spring??{}
@@ -15,9 +20,9 @@ export function createMotion(mechanism,auto=true,delay=0,voice){
   return {
     get q(){return q},
     set rebound(value){
-      rebound=Math.max(0,Math.min(2,value))
+      rebound=Math.max(0,Math.min(4,value))
       // Critical damping at zero, original response at 100%, longer decay above.
-      damping=rebound<=1 ? critical+(base-critical)*rebound : base*2**(1-rebound)
+      damping=rebound<=1 ? critical+(base-critical)*rebound : base*decayScale(rebound)
     },
     get auto(){return auto},
     toggle(){

@@ -57,15 +57,17 @@ export function create(){
     cube.add(mesh)
     return mesh
   }
-  const frames=batch(.169,.023,brass)
+  const frames=batch(.169,.023,new T.MeshStandardMaterial({
+    color:0xdde2eb,metalness:.63,roughness:.28
+  }))
   const panels=batch(.158,.009,new T.MeshStandardMaterial({
-    color:0xffffff,metalness:.17,roughness:.32
+    color:0xffffff,metalness:.04,roughness:.41
   }))
   const backs=batch(.159,.007,new T.MeshBasicMaterial())
   const origin=new T.Vector3(),direction=new T.Vector3()
   const emit=createTrail(cube,origin,direction,.042,5000)
   const pose=new T.Object3D(),turn=new T.Quaternion(),color=new T.Color()
-  const porcelain=new T.Color(0xffebcd)
+  const porcelain=new T.Color(0xf7faff)
   let time=0,auto=false,next=0,rebound=1,level=0,cycle=0,lastTone=-1,voice
   function wave(seed,manual){
     if(time-seed.last<.56)return
@@ -107,6 +109,10 @@ export function create(){
       wave(tiles[starts[cycle++%starts.length]],false)
       next=time+3.55
     }
+    const tint=light.lightTint.value
+    const spill=1-Math.exp(-light.lightPower.value)
+    frames.material.emissive.copy(tint).multiplyScalar(.16*spill)
+    panels.material.emissive.copy(porcelain).multiplyScalar(.085).add(color.copy(tint).multiplyScalar(.12*spill))
     let active=0
     for(const [i,t] of tiles.entries()){
       if(time>=t.at){
@@ -130,8 +136,9 @@ export function create(){
       pose.translateZ(.014)
       pose.updateMatrix()
       panels.setMatrixAt(i,pose.matrix)
-      color.copy(porcelain).multiplyScalar(.72+.06*((t.row+t.col)%3))
-      panels.setColorAt(i,color.lerp(light.lightTint.value,.42*open*light.lightPower.value/2.5))
+      const afterglow=Math.exp(-6*echo)
+      color.copy(porcelain).lerp(tint,spill*(.28+.52*open+.16*afterglow))
+      panels.setColorAt(i,color.multiplyScalar(.9+.05*((t.row+t.col)%3)))
       pose.translateZ(-.028)
       pose.updateMatrix()
       backs.setMatrixAt(i,pose.matrix)

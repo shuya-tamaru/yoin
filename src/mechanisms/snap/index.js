@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { canvasCloth } from '../../materials/canvasCloth.js'
 import { createTrail } from '../../particles/trail.js'
+import { decayScale } from '../../core/motion.js'
 
 const folds=10, cols=folds*12, rows=56
 const length=1.075, foot=.176
@@ -9,7 +10,7 @@ const smooth=T.MathUtils.smoothstep
 // Damped recoil with zero initial speed. The bend reaches the free edge last.
 function response(t,rebound){
   if(t<=0)return 1
-  const decay=4.6*2**Math.min(0,1-rebound)
+  const decay=4.6*decayScale(rebound)
   const swing=Math.exp(-decay*t)*(Math.cos(17*t)+decay/17*Math.sin(17*t))
   const settle=(1+20*t)*Math.exp(-20*t)
   return T.MathUtils.lerp(settle,swing,Math.min(1,rebound))

@@ -166,13 +166,14 @@ console.log('Snap socket, tip lag, overshoot and directional burst OK')
 
 for(const spring of [{stiffness:156,damping:11.6},volute.spring]){
   let previousPeak=-1
-  for(const rebound of [0,1,1.5,2]){
+  for(const rebound of [0,1,1.5,2,3,4]){
     const motion=createMotion({spring,release(){},update(){}},false)
     motion.rebound=rebound
     motion.press(1)
     motion.release()
     let peak=0
-    for(let i=0;i<240;i++){
+    const framesToSettle=rebound<=2?240:360
+    for(let i=0;i<framesToSettle;i++){
       motion.tick(1/60)
       peak=Math.max(peak,-motion.q)
     }
