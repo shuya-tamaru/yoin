@@ -55,6 +55,9 @@ export function canvasCloth(energy,pulse=null,folds=0,curtain=null){
     color:0xf4ead9,roughness:.94,metalness:0,sheen:.63,sheenColor:0xffead0,
     sheenRoughness:.88,ior:1.32,side:T.DoubleSide
   })
+  // Object units per metre: a quantized mesh stores scaled-down positions and
+  // carries the scale on its node, so slack and relief are corrected by it.
+  mat.unit={value:1}
   if(pulse)mat.defines.VOLUTE=folds
   if(curtain)mat.defines[curtain.flash?'FAN':'CURTAIN']=folds
   mat.onBeforeCompile=shader=>{
@@ -63,15 +66,16 @@ export function canvasCloth(energy,pulse=null,folds=0,curtain=null){
     if(pulse)shader.uniforms.pulse=pulse
     shader.uniforms.energy=energy
     shader.uniforms.threadMap={value:threads}
-    shader.vertexShader=clothGLSL+shader.vertexShader.replace(
+    shader.uniforms.unit=mat.unit
+    shader.vertexShader='uniform float unit;\n'+clothGLSL+shader.vertexShader.replace(
       '#include <morphtarget_vertex>',`
       #include <morphtarget_vertex>
       clothUV=vec3(uv.x*12.,1.-uv.y,0.);
-      slack=smoothstep(.01,.31,position.y-transformed.y);
+      slack=smoothstep(.01,.31,(position.y-transformed.y)*unit);
       #ifdef VOLUTE
-        transformed+=normalize(objectNormal)*.0016*gathers(clothUV);
+        transformed+=normalize(objectNormal)*.0016/unit*gathers(clothUV);
       #else
-        transformed+=normalize(objectNormal)*.0048*gathers(clothUV)*(1.+.35*slack);
+        transformed+=normalize(objectNormal)*.0048/unit*gathers(clothUV)*(1.+.35*slack);
       #endif
       `)
     shader.fragmentShader=lightGLSL+'uniform sampler2D threadMap; uniform float energy,pulse,front,wind,strength,flash;\n'+clothGLSL+shader.fragmentShader

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { createMotion } from '../src/core/motion.js'
 import { arrange } from '../src/core/gallery.js'
 
@@ -19,7 +20,7 @@ for(const aspect of [.5,1,2,3]){
 console.log('Gallery layout and framing OK')
 
 const file=await readFile(new URL('../public/models/aureole.glb',import.meta.url))
-const {scene}=await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'')
+const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'')
 const shell=scene.getObjectByName('C01_Spiral_membrane')
 assert.ok(shell.isMesh && shell.geometry.attributes.uv)
 assert.ok(scene.getObjectByName('C01_Crown'))

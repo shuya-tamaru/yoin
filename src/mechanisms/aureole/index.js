@@ -2,12 +2,13 @@ import * as T from 'three'
 import { light } from '../../core/light.js'
 import { createTrail } from '../../particles/trail.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { canvasCloth } from '../../materials/canvasCloth.js'
 import { createDust } from '../../particles/dust.js'
 
 export async function create({progress}={}){
   // Without a length (e.g. a compressed response), approach completion smoothly.
-  const {scene:root}=await new GLTFLoader().loadAsync(import.meta.env.BASE_URL+'models/aureole.glb',
+  const {scene:root}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(import.meta.env.BASE_URL+'models/aureole.glb',
     e=>progress?.(e.lengthComputable&&e.total?e.loaded/e.total:1-Math.exp(-e.loaded/3e6)))
   const metal=(color,roughness)=>new T.MeshStandardMaterial({color,roughness,metalness:.91})
   const gold=metal(0xe8b284,.22)
@@ -21,6 +22,7 @@ export async function create({progress}={}){
     o.material=o.name.includes('dais')?ivory:gold
   })
   shell.material=canvasCloth(energy)
+  shell.material.unit.value=shell.scale.y
   shell.frustumCulled=false
   // Soft contact shadows on the plinth and the floor.
   function shadow(radius,y,alpha,color){

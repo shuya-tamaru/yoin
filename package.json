@@ -7,13 +7,15 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build --base=/yoin/",
     "preview": "vite preview",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "model": "gltf-transform meshopt public/models/aureole.glb public/models/aureole.glb"
   },
   "dependencies": {
     "@fontsource/noto-serif-jp": "^5.3.2",
     "three": "^0.180.0"
   },
   "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1",
     "vite": "^6.4.1"
   }
 }
