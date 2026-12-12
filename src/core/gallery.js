@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { createWorkPicker } from './workPicker.js'
 
 // Maximize the scale of evenly spaced plinths, centering any incomplete row.
 export function arrange(count,aspect){
@@ -25,6 +26,7 @@ export function createGallery(items,camera,select){
   const nav=document.querySelector('#views')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let focused=null, flight
+  const picker=createWorkPicker(items,show)
   const buttons=[null,...items].map((item,i)=>{
     const button=document.createElement('button')
     if(item){
@@ -46,7 +48,8 @@ export function createGallery(items,camera,select){
     if(animate)select(item)
     const index=item?items.indexOf(item)+1:0
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
-    buttons[index].scrollIntoView({block:'nearest',inline:'nearest'})
+    picker.select(index)
+    if(nav.offsetWidth)buttons[index].scrollIntoView({block:'nearest',inline:'nearest'})
     const compact=innerWidth<920 && innerHeight>520
     const top=compact?142:82
     const bottom=compact?130:90
@@ -86,7 +89,7 @@ export function createGallery(items,camera,select){
     }
   }
   window.addEventListener('resize',()=>show(focused,false))
-  window.addEventListener('keydown',e=>{if(e.key==='Escape')show(null)})
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!picker.open)show(null)})
   document.querySelector('#reset').onclick=()=>show(null)
   select(null)
   show(null,false)

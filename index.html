@@ -13,13 +13,26 @@
 <body class="overview">
 <canvas aria-label="作品に触れて動かす。上のメニューで個別に表示。"></canvas>
 <header>
-<button id="sound" aria-label="音を出す" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="silent" d="M16 9l6 6m0-6-6 6"/></svg></button>
+<nav aria-label="再生と音声">
+<button id="sound" aria-label="音を出す" aria-pressed="false" class="hint"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="silent" d="M16 9l6 6m0-6-6 6"/></svg><span lang="en">Sound Off</span></button>
+<button id="playAll" hidden title="全作品の自動再生を再開"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4l13 8-13 8Z" fill="currentColor"/></svg>全再生</button>
+</nav>
 <nav><button id="focus" title="選んだ作品を拡大" aria-label="選んだ作品を拡大"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="M15 15l6 6M10 7v6M7 10h6"/></svg></button><button id="reset" title="全体に戻る" aria-label="全体に戻る"><svg viewBox="0 0 24 24"><path d="M3 5v6h6M3.5 11a8.5 8.5 0 1 1 1.9 7"/></svg></button><button id="settingsToggle" title="設定" aria-label="設定" aria-controls="settings" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/></svg></button><button id="full" title="全画面表示" aria-label="全画面表示"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></nav></header>
 <nav id="views" aria-label="作品一覧"></nav>
+<button id="chooseWork" aria-haspopup="dialog" aria-controls="workPicker">
+  <span><b>作品一覧</b><small lang="en"></small></span>
+  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+</button>
+<dialog id="workPicker" aria-labelledby="pickerTitle">
+  <div><h2 id="pickerTitle">作品一覧</h2>
+    <button aria-label="閉じる" autofocus><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+  </div>
+  <nav aria-label="作品を選ぶ"></nav>
+</dialog>
 <form lang="en" id="settings" hidden aria-label="Global settings">
   <div><strong>Global settings</strong><button type="reset">Reset</button></div>
   <label for="volume">Volume <output for="volume"></output></label>
-  <input id="volume" name="volume" type="range" min="0" max="100" value="55">
+  <input id="volume" name="volume" type="range" min="0" max="100" value="35">
   <label for="rebound">Rebound <output for="rebound"></output></label>
   <input id="rebound" name="rebound" type="range" min="0" max="400" step="5" value="200">
   <label for="amount">Particles <output for="amount"></output></label>

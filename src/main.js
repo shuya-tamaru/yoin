@@ -27,9 +27,12 @@ async function start(){
 
   const slider=$('#q'), button=$('#play')
   const advance=$('#advance')
+  const playAll=$('#playAll')
   let active
   setupSettings(items)
   function syncPlay(){
+    playAll.hidden=items.every(item=>item.motion.auto)
+    if(!active)return
     const auto=active.motion.auto
     button.innerHTML='<svg viewBox="0 0 24 24" style="fill:currentColor">'+(auto?'<path d="M6 5h3v14H6zM15 5h3v14h-3z"/>':'<path d="M7 4l12 8-12 8z"/>')+'</svg>'
     button.title=auto?'一時停止':'再生'
@@ -37,8 +40,10 @@ async function start(){
   }
   function select(item){
     active=item
+    $('#chooseWork b').textContent=item?.def.title??'作品一覧'
+    $('#chooseWork small').textContent=item?.def.english??''
     document.body.classList.toggle('overview',!item)
-    if(!item)return
+    if(!item)return syncPlay()
     $('#index').textContent=item.def.english
     $('h1').textContent=item.def.title
     slider.hidden=!!item.motion.advance
@@ -50,9 +55,19 @@ async function start(){
   }
   const gallery=createGallery(items,camera,select)
   $('#focus').onclick=()=>gallery.show(active)
+  playAll.onclick=()=>{
+    drag=null
+    let delay=0
+    for(const {motion} of items){
+      if(motion.auto)continue
+      motion.toggle(delay)
+      delay+=.15
+    }
+    syncPlay()
+  }
   button.onclick=()=>{active.motion.toggle(); syncPlay()}
-  advance.onclick=()=>{sound.start();active.motion.advance();syncPlay()}
-  slider.oninput=()=>{sound.start();active.motion.press(Number(slider.value)/100);syncPlay()}
+  advance.onclick=()=>{active.motion.advance();syncPlay()}
+  slider.oninput=()=>{active.motion.press(Number(slider.value)/100);syncPlay()}
   slider.onchange=slider.onpointerup=slider.onpointercancel=()=>active.motion.release()
 
   const ray=new T.Raycaster()
@@ -67,7 +82,6 @@ async function start(){
       if(point && point.distance<nearest){nearest=point.distance;hit=item;contact=point.point}
     }
     if(hit){
-      sound.start()
       select(hit)
       hit.mechanism.contact?.(contact)
       if(hit.motion.trace){

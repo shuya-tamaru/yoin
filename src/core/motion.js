@@ -25,8 +25,11 @@ export function createMotion(mechanism,auto=true,delay=0,voice){
       damping=rebound<=1 ? critical+(base-critical)*rebound : base*decayScale(rebound)
     },
     get auto(){return auto},
-    toggle(){
-      if(!auto)phase=Math.acos(1-2*Math.max(0,Math.min(q,1)))/Math.PI*1.2+1.65
+    toggle(delaySeconds=0){
+      if(!auto){
+        phase=Math.acos(1-2*Math.max(0,Math.min(q,1)))/Math.PI*1.2+1.65
+        if(q===0)phase-=delaySeconds
+      }
       auto=!auto
       held=false
       velocity=0

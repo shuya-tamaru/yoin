@@ -179,10 +179,11 @@ function instrument(ctx){
 export function createSound(){
   const button=document.querySelector('#sound')
   const volume=document.querySelector('#volume')
-  let ctx,synth,muted=false
+  let ctx,synth,muted=true
   function sync(){
     const enabled=!!synth && !muted && Number(volume.value)>0
     button.setAttribute('aria-pressed',String(enabled))
+    button.querySelector('span').textContent=enabled?'Sound On':'Sound Off'
     button.title=enabled?'消音する':'音を出す'
     button.setAttribute('aria-label',button.title)
     volume.style.setProperty('--p',volume.value+'%')
@@ -192,27 +193,31 @@ export function createSound(){
       synth.master.gain.setTargetAtTime(value,ctx.currentTime,.024)
     }
   }
-  function start(){
-    if(muted || !Number(volume.value) || !window.AudioContext)return
+  button.disabled=!window.AudioContext
+  button.onclick=()=>{
+    button.classList.remove('hint')
+    if(!muted){
+      muted=true
+      sync()
+      return
+    }
+    if(!Number(volume.value))volume.value=volume.defaultValue
     if(!ctx){
       ctx=new AudioContext()
       synth=instrument(ctx)
-      sync()
     }
-    if(ctx.state==='suspended')ctx.resume().catch(()=>{})
-  }
-  button.onclick=()=>{
-    muted=button.getAttribute('aria-pressed')==='true'
-    if(!muted && !Number(volume.value))volume.value=volume.defaultValue
+    muted=false
     sync()
-    start()
+    if(ctx.state!=='running')ctx.resume().catch(()=>{muted=true;sync()})
   }
-  volume.oninput=()=>{muted=false;sync();start()}
+  volume.oninput=()=>{
+    if(!Number(volume.value))muted=true
+    sync()
+  }
   volume.form.addEventListener('reset',()=>requestAnimationFrame(sync))
   document.addEventListener('visibilitychange',sync)
   sync()
   return {
-    start,
     tick(){if(!muted&&!document.hidden)synth?.score()},
     voice(id){
       if(!(id in voices))return

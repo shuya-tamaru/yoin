@@ -53,7 +53,32 @@ input::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius
   h1{font-size:22px}
 }
 #settingsToggle[aria-expanded=true]{color:#ffc581;border-color:#ffc581}
-#sound{pointer-events:auto;margin-left:0}
+#sound{width:103px;gap:7px;font:13px Georgia,serif;white-space:nowrap}
+#sound svg{flex:none}
+@keyframes soundHint{
+  45%{color:#ffd397;border-color:#ffc581aa;box-shadow:0 0 16px #ffaf5038,inset 0 0 9px #ffaf501a}
+}
+@media(prefers-reduced-motion:no-preference){
+  #sound.hint{animation:soundHint 2s ease-in-out .45s 2}
+}
+@media(max-width:480px),(min-width:920px) and (max-width:1120px),(max-height:520px){
+  #sound:has(+ #playAll:not([hidden])){width:36px}
+  #sound:has(+ #playAll:not([hidden])) span{display:none}
+}
+@media(max-width:400px){
+  #sound{width:90px;font-size:12px;gap:5px}
+}
+@media(min-width:920px) and (max-height:520px){
+  #views{left:calc(4vw + 112px);max-width:calc(92vw - 322px)}
+}
+#playAll[hidden]{display:none}
+#playAll{width:92px;font-size:13px;gap:5px;color:#ffc581;border-color:#ffc58188;white-space:nowrap}
+#playAll svg{width:14px}
+@media(max-height:520px) and (min-width:920px){
+  body:has(#playAll:not([hidden])) #views{left:calc(4vw + 108px);max-width:calc(92vw - 282px)}
+  #playAll{width:54px;font-size:12px}
+  #playAll svg{display:none}
+}
 #sound[aria-pressed=true]{color:#ffc581}
 #sound[aria-pressed=true] .silent,#sound[aria-pressed=false] .waves{display:none}
 #settings{font-family:Arial,sans-serif;position:fixed;right:4vw;top:calc(4vh + 54px);z-index:5;width:min(290px,92vw);padding:18px 20px;background:#121925f5;border:1px solid #ffffff29;border-radius:20px;box-shadow:0 16px 52px #0006;backdrop-filter:blur(18px);font-size:13px;max-height:70vh;overflow:auto}
@@ -84,5 +109,44 @@ input::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius
   #views button{padding:0 5px;font-size:13px}
 }
 @media(min-width:1441px) and (max-width:1650px){#views button{padding:0 9px}}
-@media(max-width:440px){#views button{min-width:0;width:calc((94vw - 40px)/11);padding:0}}
+#chooseWork{display:none}
+@media(max-width:919px){
+  #views,main h1,main small{display:none}
+  header{top:12px;min-height:44px}
+  #chooseWork{display:flex;white-space:nowrap;position:fixed;top:12px;left:50%;transform:translateX(-50%);width:auto;height:44px;gap:7px;background:none;border:none;backdrop-filter:none}
+  #chooseWork b{font-weight:500;letter-spacing:.12em;font-size:18px}
+  #chooseWork small{margin:2px 0 0;font-size:11px;letter-spacing:.1em}
+  #chooseWork small:empty{display:none}
+  #chooseWork svg{width:13px;color:#ffc581}
+  #playAll{width:54px;font-size:12px}
+  #playAll svg{display:none}
+  #workPicker{width:min(420px,92vw);max-width:none;max-height:90dvh;padding:14px 20px 20px;color:#f8eee0;background:linear-gradient(145deg,#1a2332,#0b111c);border:1px solid #ffe1b52b;border-radius:22px;box-shadow:0 24px 64px #0009}
+  #workPicker::backdrop{background:#03071199;backdrop-filter:blur(9px)}
+  #workPicker>div{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  #pickerTitle{margin:0;font-size:19px;font-weight:500;letter-spacing:.14em}
+  #workPicker button{border:0;border-radius:0;background:none;backdrop-filter:none}
+  #workPicker>div button{width:40px;height:40px;margin-right:-8px}
+  #workPicker nav{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  #workPicker nav button{width:100%;height:clamp(58px,8.5dvh,76px);padding:0;gap:10px;justify-content:start;text-align:left;letter-spacing:.08em;border-top:1px solid #ffffff1c}
+  #workPicker nav svg{width:31px;stroke-width:1.25;color:#efba7d}
+  #workPicker small{margin-top:3px;font-size:12px;letter-spacing:.06em;color:#a9b3c5}
+  #workPicker nav button:first-child{grid-column:1/-1;grid-row:6;justify-content:center;font-size:14px;height:46px;border:1px solid #ffcd8d66;border-radius:24px;margin-top:8px}
+  #workPicker button[aria-pressed=true],#workPicker button[aria-pressed=true] small{color:#ffc581}
+  #workPicker button[aria-pressed=true]:first-child{background:#ffc58118}
+  #workPicker button:active{background:#ffffff0d}
+}
+@media(max-width:480px){
+  body:not(.overview) header:has(#focus:not([hidden])) #full{display:none}
+}
+@media(max-width:400px){
+  header{inset-inline:3vw}
+  header button{width:32px;height:36px}
+  #chooseWork b{font-size:16px}
+}
+@media(max-width:350px){
+  header nav{gap:2px}
+  header button{width:30px;height:32px}
+  #workPicker{padding-inline:14px}
+  #workPicker nav button{gap:6px}
+}
 
