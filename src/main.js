@@ -25,7 +25,7 @@ function progress(){
 progress()
 
 async function start(){
-  const {renderer,scene,camera,composer}=createStage(canvas)
+  const {renderer,scene,camera,composer,govern}=createStage(canvas)
   const autoplay=!matchMedia('(prefers-reduced-motion: reduce)').matches
   const sound=createSound()
   const items=await Promise.all(placements.map(async ({type,delay},i)=>{
@@ -177,7 +177,9 @@ async function start(){
   renderer.setAnimationLoop(()=>{
     for(const item of items)if(item.voice)item.voice.audible=item.mechanism.root.visible
     sound.tick()
-    const dt=Math.min(.05,clock.getDelta())
+    const elapsed=clock.getDelta()
+    govern(elapsed)
+    const dt=Math.min(.05,elapsed)
     for(const item of items)item.motion.tick(dt)
     const percent=T.MathUtils.clamp((active?.motion.q??0)*100,0,100)
     slider.value=percent

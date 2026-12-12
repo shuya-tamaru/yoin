@@ -7,8 +7,11 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 
 export function createStage(canvas){
-  const renderer=new T.WebGLRenderer({canvas})
-  renderer.setPixelRatio(Math.min(1.6,devicePixelRatio))
+  const renderer=new T.WebGLRenderer({canvas,powerPreference:'high-performance'})
+  const sharpest=Math.min(1.6,devicePixelRatio)
+  const softest=Math.min(1,sharpest)
+  let ratio=sharpest
+  renderer.setPixelRatio(ratio)
   renderer.toneMapping=T.ACESFilmicToneMapping
   const scene=new T.Scene()
   const pmrem=new T.PMREMGenerator(renderer)
@@ -52,6 +55,7 @@ export function createStage(canvas){
   composer.addPass(new RenderPass(scene,camera))
   composer.addPass(bloom)
   composer.addPass(new OutputPass())
+  composer.setPixelRatio(ratio)
   function resize(){
     renderer.setSize(innerWidth,innerHeight,false)
     composer.setSize(innerWidth,innerHeight)
@@ -66,5 +70,23 @@ export function createStage(canvas){
     light.position.set(x,y,z)
     scene.add(light)
   }
-  return {renderer,scene,camera,composer}
+  // When frames run long, step the resolution down (never below 1x) until it keeps up.
+  // Only downward, so the canvas never oscillates between sizes.
+  let warmup=2.5,span=0,frames=0
+  function govern(dt){
+    if(dt>.25 || document.hidden)return
+    if(warmup>0){warmup-=dt;return}
+    span+=dt
+    frames++
+    if(span<2)return
+    const average=span/frames
+    span=frames=0
+    if(average>1/45 && ratio>softest){
+      ratio=Math.max(softest,ratio-.2)
+      renderer.setPixelRatio(ratio)
+      composer.setPixelRatio(ratio)
+      warmup=1
+    }
+  }
+  return {renderer,scene,camera,composer,govern}
 }
