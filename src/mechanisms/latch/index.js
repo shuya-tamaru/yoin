@@ -35,7 +35,7 @@ function ratchet(update,auto,delay,voice){
     if(charge===steps || time-released<.39)return
     if(byHand)auto=false
     pressed[charge++]=time
-    if(byHand)voice?.click(steps-charge)
+    voice?.click(steps-charge,!byHand)
     if(charge===steps){
       trip=time+.25
       manual=byHand
@@ -56,7 +56,7 @@ function ratchet(update,auto,delay,voice){
         released=time
         charge=0
         trip=Infinity
-        if(manual)voice?.release(1,rebound)
+        voice?.release(1,rebound,!manual)
         next=time+1.88
       }
       if(auto && time>=next)advance(false)

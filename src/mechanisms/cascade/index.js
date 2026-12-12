@@ -118,8 +118,8 @@ export function create(){
       if(time>=t.at){
         t.last=t.at
         t.at=Infinity
-        if(t.manual && time-lastTone>.047 && t.normal.y>=0 && t.normal.x>=0 && t.normal.z>=0){
-          voice?.tile((t.depth+t.row)%10,t.point.x*1.25)
+        if(time-lastTone>.047 && t.normal.y>=0 && t.normal.x>=0 && t.normal.z>=0){
+          voice?.tile((t.depth+t.row)%10,t.point.x*1.25,!t.manual)
           lastTone=time
         }
       }

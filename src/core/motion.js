@@ -55,7 +55,7 @@ export function createMotion(mechanism,auto=true,delay=0,voice){
           velocity=0
           q=.5-.5*Math.cos(Math.PI*Math.min(1,(phase-1.65)/1.2))
         }
-        if(prev<3.1 && phase>=3.1){mechanism.release(1,time); velocity=-.001}
+        if(prev<3.1 && phase>=3.1){mechanism.release(1,time); voice?.release(1,rebound,true); velocity=-.001}
       }
       if(!held && velocity!==0){
         for(let i=0;i<8;i++){

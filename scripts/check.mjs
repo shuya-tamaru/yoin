@@ -188,16 +188,18 @@ console.log('Rebound range, overshoot and settling OK')
 const events=[]
 const musical=createMotion({update(){},release(){}},true,0,{
   drag:(q,d)=>events.push(['drag',q,d]),
-  release:(q,r)=>events.push(['release',q,r])
+  release:(q,r,auto)=>events.push(['release',q,r,!!auto])
 })
 for(let i=0;i<300;i++)musical.tick(1/60)
-assert.deepEqual(events,[])
+// Autoplay releases are flagged so the sound can play them a little softer.
+assert.ok(events.length && events.every(([,,,auto])=>auto))
+events.length=0
 musical.rebound=1.5
 musical.press(.75,.2)
 musical.release()
 musical.release()
-assert.deepEqual(events,[['drag',.75,.2],['release',.75,1.5]])
-console.log('Manual sound triggers, rebound and silent autoplay OK')
+assert.deepEqual(events,[['drag',.75,.2],['release',.75,1.5,false]])
+console.log('Manual sound triggers, rebound and flagged autoplay OK')
 
 import { create as createKresling,profile } from '../src/mechanisms/kresling/index.js'
 const paper=createKresling()
@@ -271,7 +273,7 @@ import { create as createLatch } from '../src/mechanisms/latch/index.js'
 const latch=createLatch()
 const tones=[]
 const ratchet=createMotion(latch,false,0,{
-  click:n=>tones.push(n),release:(q,r)=>tones.push([q,r])
+  click:(n,auto)=>{if(!auto)tones.push(n)},release:(q,r,auto)=>tones.push(auto?'auto':[q,r])
 })
 ratchet.rebound=1.5
 const towerHeight=()=>latch.pressTarget.children.filter(o=>o.isGroup).at(-2).position.y
@@ -293,7 +295,7 @@ assert.ok(Math.abs(towerHeight()-original)<1e-4)
 assert.deepEqual(tones,[3,2,1,0,[1,1.5]])
 ratchet.toggle()
 ticks(360)
-assert.equal(tones.length,5)
+assert.deepEqual(tones,[3,2,1,0,[1,1.5],'auto'])
 console.log('Latch detents, automatic release, rebound and manual audio OK')
 
 import { create as createCascade,surfaceGrid } from '../src/mechanisms/cascade/index.js'
@@ -309,7 +311,8 @@ assert.equal(visited.size,150)
 const cascade=createCascade(),hits=[]
 const ripple=createMotion(cascade,true,0,{tile:(...args)=>hits.push(args)})
 for(let i=0;i<150;i++)ripple.tick(1/60)
-assert.equal(hits.length,0)
+assert.ok(hits.length && hits.every(args=>args[2]===true))
+hits.length=0
 assert.equal(ripple.q,0)
 const cube=cascade.pressTarget.parent
 ripple.trace(cube.localToWorld(grid[12].point.clone()))

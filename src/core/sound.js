@@ -101,12 +101,12 @@ function instrument(ctx){
     amp.gain.setTargetAtTime(0,now+.045,.085)
   }
   let last=-1
-  function release(id,q,rebound){
+  function release(id,q,rebound,scale=1){
     const now=ctx.currentTime
     if(q<.015 || now-last<.045)return
     last=now
     const f=notes[voices[id]]
-    const level=Math.sqrt(q)*(.72+.23*rebound)
+    const level=scale*Math.sqrt(q)*(.72+.23*rebound)
     const tail=.9+.6*rebound
     const burst={aureole:.2,volute:.115,resonance:.26,zephyr:0,snap:.135,kresling:.095,latch:.08,zigzag:.065,facet:.155}[id]
     const t=now+burst
@@ -161,17 +161,17 @@ function instrument(ctx){
       note(t+i*.063,pitch,.046*level*.82**i,.008,.85+.17*i,(i-1.5)*.3)
     }
   }
-  function click(index){
+  function click(index,scale=1){
     const now=ctx.currentTime
-    note(now,notes[7-index],.17,.002,.19,0,1.44)
-    breath(now,1750,.23,.002,.095)
+    note(now,notes[7-index],.17*scale,.002,.19,0,1.44)
+    breath(now,1750,.23*scale,.002,.095)
   }
-  function tile(index,pan){
+  function tile(index,pan,scale=1){
     const now=ctx.currentTime
     const f=notes[index%10]
-    note(now,f*2,.092,.002,.32,pan,1.035)
-    note(now,f*5,.023,.002,.085,pan)
-    breath(now,3100,.13,.001,.062)
+    note(now,f*2,.092*scale,.002,.32,pan,1.035)
+    note(now,f*5,.023*scale,.002,.085,pan)
+    breath(now,3100,.13*scale,.001,.062)
   }
   return {master,score,drag,release,click,tile}
 }
@@ -217,16 +217,21 @@ export function createSound(){
   volume.form.addEventListener('reset',()=>requestAnimationFrame(sync))
   document.addEventListener('visibilitychange',sync)
   sync()
+  // Every exhibit on screen sounds while it moves, whether by hand or on its own.
+  // Automatic motions play a little softer so a full gallery stays calm.
+  const AUTO=.62
   return {
     tick(){if(!muted&&!document.hidden)synth?.score()},
     voice(id){
       if(!(id in voices))return
-      return {
+      const voice={audible:true}
+      const level=auto=>muted||!voice.audible?0:auto?AUTO:1
+      return Object.assign(voice,{
         drag(q,distance){if(!muted)synth?.drag(id,q,distance)},
-        click(index){if(!muted)synth?.click(index)},
-        tile(index,pan){if(!muted)synth?.tile(index,pan)},
-        release(q,rebound){if(!muted)synth?.release(id,q,rebound)}
-      }
+        click(index,auto=false){const s=level(auto);if(s)synth?.click(index,s)},
+        tile(index,pan,auto=false){const s=level(auto);if(s)synth?.tile(index,pan,s)},
+        release(q,rebound,auto=false){const s=level(auto);if(s)synth?.release(id,q,rebound,s)}
+      })
     }
   }
 }

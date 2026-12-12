@@ -23,7 +23,8 @@ async function start(){
     const {create}=await def.load()
     const mechanism=await create()
     scene.add(mechanism.root)
-    return {def,mechanism,motion:createMotion(mechanism,autoplay,delay??i*.7,sound.voice(type))}
+    const voice=sound.voice(type)
+    return {def,mechanism,voice,motion:createMotion(mechanism,autoplay,delay??i*.7,voice)}
   }))
   $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 
@@ -161,6 +162,7 @@ async function start(){
   const clock=new T.Clock()
   $('#status').hidden=true
   renderer.setAnimationLoop(()=>{
+    for(const item of items)if(item.voice)item.voice.audible=item.mechanism.root.visible
     sound.tick()
     const dt=Math.min(.05,clock.getDelta())
     for(const item of items)item.motion.tick(dt)
