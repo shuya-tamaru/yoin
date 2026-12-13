@@ -18,6 +18,7 @@ import { layout,mechanisms,studies,studio,sketches } from '../src/mechanisms/ind
     pass.render=(_renderer,_write,read)=>{if(i===0)samples.push(read.samples)}
   })
   for(let i=0;i<60;i++){
+    composer.setOverviewPlayback(i>=10&&i<50)
     if(i===21)composer.setSize(1200,800)
     if(i===39)composer.setPixelRatio(1.4)
     composer.render(1/60)
@@ -27,6 +28,30 @@ import { layout,mechanisms,studies,studio,sketches } from '../src/mechanisms/ind
   composer.dispose()
 }
 console.log('Consistent MSAA across consecutive frames and resizes OK')
+
+{
+  const renderer={getSize:v=>v.set(640,480),getPixelRatio:()=>1,autoClear:true,outputColorSpace:'srgb',
+    setRenderTarget(){},render(){assert.equal(this.autoClear,false)}}
+  const composer=createComposer(renderer)
+  const output=composer.passes[2]
+  composer.setOverviewPlayback(true)
+  const frame=dt=>output.render(renderer,composer.writeBuffer,composer.readBuffer,dt)
+  frame(1/60)
+  const fresh=output.material.blending
+  frame(1/60)
+  assert.notEqual(output.material.blending,fresh)
+  const weight=output.material.blendAlpha
+  assert.ok(weight>0&&weight<.5)
+  frame(1/30)
+  assert.ok(Math.abs(output.material.blendAlpha-(1-(1-weight)**2))<1e-6)
+  composer.setSize(800,600)
+  frame(1/60)
+  assert.equal(output.material.blending,fresh)
+  assert.equal(renderer.autoClear,true)
+  for(const pass of composer.passes)pass.dispose()
+  composer.dispose()
+}
+console.log('Overview frame smoothing and resize reset OK')
 
 {
   const ids=layout.map(p=>p.type)

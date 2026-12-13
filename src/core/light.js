@@ -85,5 +85,9 @@ export function setupSettings(items){
     }
   })
   update()
-  return dt=>{if(fade<1)step(dt)}
+  return dt=>{
+    if(fade>=1)return false
+    step(dt)
+    return true
+  }
 }

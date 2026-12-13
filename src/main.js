@@ -51,6 +51,7 @@ progress()
 async function start(){
   const {renderer,scene,camera,composer,govern}=createStage(canvas)
   const autoplay=!matchMedia('(prefers-reduced-motion: reduce)').matches
+  const ensemble=placements===layout
   const sound=createSound()
   const items=await Promise.all(placements.map(async ({type,delay},i)=>{
     const def=mechanisms.find(m=>m.id===type)
@@ -61,7 +62,7 @@ async function start(){
     progress()
     scene.add(mechanism.root)
     const voice=sound.voice(type)
-    return {def,mechanism,voice,motion:createMotion(mechanism,autoplay,delay??i*.7,voice)}
+    return {def,mechanism,voice,motion:createMotion(mechanism,autoplay&&!ensemble,delay??i*.7,voice)}
   }))
   $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 
@@ -93,11 +94,29 @@ async function start(){
     $('#gesture').textContent=item.mechanism.gesture??(item.mechanism.axis==='x'?'右に引いて離す':item.mechanism.axis==='up'?'上に引いて離す':'下に押して離す')
     syncPlay()
   }
-  const gallery=createGallery(items,camera,select,demo==='ensemble'||demo==='finalists')
+  // Keep the twenty-work overview still until a work is selected or played.
+  // Selecting a mesh on the canvas does not change the gallery camera.
+  let focused=null,playTogether=false,dirty=true
+  const visited=new Set()
+  function focusWork(item){
+    focused=item
+    dirty=true
+    if(ensemble&&item&&!visited.has(item)){
+      visited.add(item)
+      if(autoplay&&!item.motion.auto)item.motion.toggle()
+    }
+    select(item)
+  }
+  const gallery=createGallery(items,camera,focusWork,demo==='ensemble'||demo==='finalists')
+  const invalidate=()=>{dirty=true}
+  window.addEventListener('resize',invalidate)
+  canvas.addEventListener('webglcontextrestored',invalidate)
+  for(const event of ['input','click'])document.addEventListener(event,invalidate,true)
   $('#focus').onclick=()=>gallery.show(active)
   $('#prev').onclick=()=>gallery.step(-1,active)
   $('#next').onclick=()=>gallery.step(1,active)
   playAll.onclick=()=>{
+    playTogether=true
     drag=null
     let delay=0
     for(const {motion} of items){
@@ -124,6 +143,7 @@ async function start(){
       if(point && point.distance<nearest){nearest=point.distance;hit=item;contact=point.point}
     }
     if(hit){
+      visited.add(hit)
       select(hit)
       hit.mechanism.contact?.(contact)
       if(hit.motion.radial){
@@ -247,20 +267,29 @@ async function start(){
   const clock=new T.Clock()
   let shown=false
   renderer.setAnimationLoop(()=>{
-    for(const item of items)if(item.voice)item.voice.audible=item.mechanism.root.visible
-    sound.tick()
     const elapsed=clock.getDelta()
-    updateScene(Math.min(.1,elapsed))
-    govern(elapsed)
+    const wasDirty=dirty
+    dirty=false
+    const fading=updateScene(Math.min(.1,elapsed))
+    const still=ensemble&&!focused&&!playTogether
+    sound.tick()
+    if(still&&!active&&!wasDirty&&!fading&&!gallery.moving&&shown)return
+    govern(still&&!active?0:elapsed)
     const dt=Math.min(.05,elapsed)
-    for(const item of items)item.motion.tick(dt)
+    for(const item of items){
+      const running=!still||item===active
+      if(item.voice)item.voice.audible=running&&item.mechanism.root.visible
+      if(running)item.motion.tick(dt)
+      else if(!shown||wasDirty||fading)item.motion.tick(0)
+    }
     const percent=T.MathUtils.clamp((active?.motion.q??0)*100,0,100)
     slider.value=percent
     slider.style.setProperty('--p',percent+'%')
     $('output[for=q]').value=active?.motion.steps?active.motion.charge+' / '+active.motion.steps:Math.round(percent)+'%'
     if(active?.motion.advance)advance.disabled=!!active.motion.locked
     gallery.tick(dt)
-    composer.render()
+    composer.setOverviewPlayback(!focused&&!gallery.moving&&(playTogether||!ensemble))
+    composer.render(elapsed)
     if(!shown){
       shown=true
       $('#status').textContent=''

@@ -139,5 +139,5 @@ export function createGallery(items,camera,select,overview=false){
   const first=!overview&&(items.length===1||matchMedia('(max-width:919px)').matches)?items[0]:null
   select(first)
   show(first,false)
-  return {show,step,tick}
+  return {show,step,tick,get moving(){return !!flight}}
 }

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { light,lightGLSL } from '../core/light.js'
+import { finiteGLSL } from '../core/finite.js'
 
 // A seamless plain weave. The red channel stores relief, green the variations
 // in thread density. Mip levels keep the fibre pattern stable in motion.
@@ -78,7 +79,7 @@ export function canvasCloth(energy,pulse=null,folds=0,curtain=null){
         transformed+=normalize(objectNormal)*.0048/unit*gathers(clothUV)*(1.+.35*slack);
       #endif
       `)
-    shader.fragmentShader=lightGLSL+'uniform sampler2D threadMap; uniform float energy,pulse,front,wind,strength,flash;\n'+clothGLSL+shader.fragmentShader
+    shader.fragmentShader=lightGLSL+finiteGLSL+'uniform sampler2D threadMap; uniform float energy,pulse,front,wind,strength,flash;\n'+clothGLSL+shader.fragmentShader
     .replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
       float u=clothUV.x, v=clothUV.y;
@@ -136,7 +137,7 @@ export function canvasCloth(energy,pulse=null,folds=0,curtain=null){
       #endif
       outgoingLight+=amber*(.11+source*(3.65+.72*energy))*transmission*
                      max(.14,.72+.27*sideLight-.17*slack);
-      if(any(isnan(outgoingLight)) || any(isinf(outgoingLight))) outgoingLight=amber*source;
+      if(nonFinite(outgoingLight)) outgoingLight=amber*source;
       #include <opaque_fragment>
     `)
   }

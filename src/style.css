@@ -62,7 +62,7 @@ input::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius
   45%{color:#ffd397;border-color:#ffc581aa;box-shadow:0 0 16px #ffaf5038,inset 0 0 9px #ffaf501a}
 }
 @media(prefers-reduced-motion:no-preference){
-  #sound.hint{animation:soundHint 2s ease-in-out .45s 2}
+  body:not(.ensemble) #sound.hint{animation:soundHint 2s ease-in-out .45s 2}
 }
 @media(max-width:480px),(min-width:920px) and (max-width:1120px),(max-height:520px){
   #sound:has(+ #playAll:not([hidden])){width:36px}
