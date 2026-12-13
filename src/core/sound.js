@@ -1,6 +1,8 @@
 // D major pentatonic. Each sculpture owns a register within the same chord.
 const notes=[146.83,164.81,185,220,246.94,293.66,329.63,369.99,440,493.88]
-const voices={aureole:0,volute:3,resonance:5,zephyr:7,snap:8,kresling:4,latch:2,cascade:6,iris:3,facet:7,gyre:9,bellows:1,rim:5,drop:8,crack:9,ferro:0,forge:2,chain:6}
+const voices={aureole:0,volute:3,resonance:5,zephyr:7,snap:8,kresling:4,latch:2,cascade:6,iris:3,facet:7,gyre:9,bellows:1,rim:5,drop:8,crack:9,ferro:0,forge:2,chain:6,
+  lyre:0,helix:2,chladni:0,furin:8,marbles:5,flywheel:0,cradle:2,mirror:5,eclipse:0,
+  wings:5,moire:3,twins:7,reeds:1,bamboo:0,china:5}
 
 function instrument(ctx){
   const node=(source,dest)=>{source.connect(dest);return source}
@@ -26,7 +28,8 @@ function instrument(ctx){
   }
   room.buffer=impulse
   bus.connect(room)
-  const air=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
+  // Leave space for the complete scrape after a randomized start offset.
+  const air=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate)
   const samples=air.getChannelData(0)
   for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
 
@@ -274,7 +277,88 @@ function instrument(ctx){
     const jitter=()=>1+.004*(Math.random()-.5)
     const pan=()=>(Math.random()-.5)*.6
     const ring=(time,base,parts,level,p=0)=>{for(const [ratio,share,tail] of parts)note(time,base*ratio*jitter(),share*level,.0015,tail,p)}
-    if(id==='drop'){
+    if(id==='mirror'){
+      const pitch=f*[1.5,2,2.5][index],p=(index-1)*.48
+      note(now,pitch,.22*level,.005,.65,p,.52)
+      note(now+.12,pitch*1.5,.062*level,.014,.85,-p,.78)
+      breath(now,2400,.12*level,.007,.18,p)
+    }else if(id==='eclipse'){
+      // At the far rim only a faint shimmer of the same overtone returns.
+      if(index===1){
+        note(now,f*8,.018*level,.026,1.65,-.28)
+        note(now,f*8+3.2,.015*level,.036,1.45,.28)
+        return
+      }
+      // Two steel edges sliding past each other. A long pull opens up
+      // the bright end of the scrape and brings the catch forward.
+      const edge=now+.174-.048*strength
+      crack(now,.145*level,3800,-.43)
+      ring(now,f*3,[[1,.026,.32],[2.92,.032,.25],[5.47,.019,.31],[9.02,.02,.23]],level,-.43)
+      for(const side of [-1,1]){
+        const end=edge+side*.007
+        const p=side*.43
+        const slide=breath(now,950,.32*level,(end-now)*.68,.33,p)
+        slide.frequency.setValueAtTime(950+side*240,now)
+        slide.frequency.exponentialRampToValueAtTime(3200+strength*1600+side*500,end)
+        const ridge=breath(now,740,.18*level,end-now,.095,p)
+        ridge.Q.value=13
+        ridge.frequency.setValueAtTime(740+side*85,now)
+        ridge.frequency.exponentialRampToValueAtTime(f*(14+side*2.8),end)
+        // The plates catch 14 ms apart. Their higher modes die out first.
+        crack(end,.4*level,5100+side*600,p)
+        ring(end,f*4+side*1.6,[
+          [1,.044,.92],[2.002,.046,2.8],[2.72+side*.027,.037,1.58],[3.86,.031,1.84],
+          [4.53+side*.06,.027,.69],[5.47,.025,1.08],[7.13,.015,.62],[8.53,.013,.37]
+        ],level,p)
+      }
+    }else if(id==='cradle'){
+      const side=(index-1.5)*.35
+      // The contact is short and dry. The frame resonates a moment later.
+      breath(now,3800,.27*level,.0006,.037,side)
+      ring(now,f*2,[[1,.19,.18],[2.72,.105,.11],[5.17,.078,.089],[8.1,.038,.044]],level,side)
+      ring(now+.012,f,[[1,.126,.88],[3.01,.054,.56],[5.45,.041,.46]],level,-side*.5)
+    }else if(id==='flywheel'){
+      ring(now,f,[[1,.073,.46],[2.78,.038,.18],[5.44,.019,.12]],level)
+      breath(now,2250+index*310,.086*level,.001,.055)
+    }else if(id==='furin'){
+      const pitch=f*3
+      const side=index ? .26 : -.26
+      ring(now,pitch,[[1,.084,2.76],[1.002,.052,2.45],[2.33,.036,.73],[3.82,.013,.29]],level,side)
+      breath(now,6100,.035*level,.001,.05,side)
+    }else if(id==='marbles'){
+      const pitch=f*[2,2.5,3,2.25,3.375,1.5][index]
+      ring(now,pitch,[[1,.145,.58],[2.32,.077,.22],[3.85,.032,.087]],level,pan())
+      breath(now,4200,.12*level,.001,.027)
+    }else if(id==='lyre'){
+      const pitch=notes[index%5]*2**Math.floor(index/5)
+      ring(now,pitch,[[1,.097,2.1],[2.002,.044,.9],[3.01,.018,.45],[5.04,.01,.21]],level,(index-7)*.09)
+    }else if(id==='helix'){
+      ring(now,notes[index+2]*2,[[1,.088,.84],[2.68,.039,.37],[4.1,.017,.16]],level)
+    }else if(id==='chladni'){
+      ring(now,notes[index],[[1,.24,3.8],[2.01,.096,2.3],[3.51,.055,1.5],[6.12,.022,.67]],level)
+      breath(now,3400,.14*level,.012,.43)
+    }else if(id==='wings'){
+      const pitch=f*[2,2.5,3,4,4.5,5][index]
+      for(const side of [-1,1]){
+        ring(now,pitch+side*2,[[1,.064,1.65],[2.38,.024,.53],[3.82,.012,.21]],level,side*(.12+.12*index))
+      }
+      breath(now,5400,.048*level,.002,.09)
+    }else if(id==='moire'){
+      const pitch=f*[1,1.5,2,2.5,3][index]
+      for(const side of [-1,1]){
+        ring(now,pitch+side*1.2,[[1,.09,2.4],[2.01,.038,1.4],[4.16,.018,.54]],level,side*.5)
+      }
+    }else if(id==='twins'){
+      for(const side of [-1,1])ring(now,f*3+side*3,[[1,.093,2.1],[2.32,.043,.86],[4.17,.025,.22]],level,side*.32)
+      breath(now,6600,.14*level,.001,.035)
+    }else if(id==='reeds'){
+      ring(now,notes[index+1],[[1,.16,1.7],[2.76,.091,1],[5.4,.052,.6],[8.92,.032,.28]],level,(index-4)*.16)
+    }else if(id==='bamboo'){
+      ring(now,f*1.5,[[1,.34,.24],[2.1,.15,.12],[4.32,.07,.052]],level)
+      breath(now,1150,.28*level,.001,.07)
+    }else if(id==='china'){
+      ring(now,notes[index+2]*2,[[1,.13,.54],[1.58,.062,.28],[3.61,.036,.12]],level)
+    }else if(id==='drop'){
       if(index===0){
         // The neck parting: a thin, high tink.
         ring(now,f*4,[[1,.12,.8],[2.4,.05,.4],[5.1,.02,.2]],level)

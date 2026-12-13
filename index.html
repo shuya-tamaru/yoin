@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>余韻 — YOIN</title>
-<meta name="description" content="押す、引く、弾く、回す。指を離したあとも光と音が残る、12の動く彫刻。">
+<meta name="description" content="押す、引く、弾く、回す。指を離したあとも光と音が残る、20の動く彫刻。">
 <link rel="icon" type="image/png" sizes="16x16" href="/yoin-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/yoin-32.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="/yoin.svg">
@@ -16,6 +16,10 @@
 <nav aria-label="再生と音声">
 <button id="sound" aria-label="音を出す" aria-pressed="false" class="hint"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="silent" d="M16 9l6 6m0-6-6 6"/></svg><span lang="en">Sound Off</span></button>
 <button id="playAll" hidden title="全作品の自動再生を再開"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4l13 8-13 8Z" fill="currentColor"/></svg>全再生</button>
+<div id="scenes" role="group" aria-label="光のシーン">
+  <button data-tint="#ff9d38" aria-pressed="true" title="夕映えの光に切り替える"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 15h20M5 19h14M12 3v3M4 7l2 2m14-2-2 2"/><path d="M6 15a6 6 0 0 1 12 0" fill="currentColor"/></svg>夕映</button>
+  <button data-tint="#ffffff" aria-pressed="false" title="月白の光に切り替える"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3A9 9 0 1 0 21 14 9 9 0 0 1 10 3Z" fill="currentColor"/><path d="M18 4v5m-2.5-2.5h5"/></svg>月白</button>
+</div>
 </nav>
 <nav><button id="focus" title="選んだ作品を拡大" aria-label="選んだ作品を拡大"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="M15 15l6 6M10 7v6M7 10h6"/></svg></button><button id="reset" title="全体に戻る" aria-label="全体に戻る"><svg viewBox="0 0 24 24"><path d="M3 5v6h6M3.5 11a8.5 8.5 0 1 1 1.9 7"/></svg></button><button id="settingsToggle" title="設定" aria-label="設定" aria-controls="settings" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/></svg></button><button id="full" title="全画面表示" aria-label="全画面表示"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></nav></header>
 <nav id="views" aria-label="作品一覧"></nav>

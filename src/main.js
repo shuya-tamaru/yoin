@@ -5,19 +5,41 @@ import { createGallery } from './core/gallery.js'
 import { setupSettings } from './core/light.js'
 import { createSound } from './core/sound.js'
 import { setupTaps } from './core/taps.js'
-import { mechanisms,layout } from './mechanisms/index.js'
+import { mechanisms,layout,studies,studio,sketches } from './mechanisms/index.js'
 
 const $=s=>document.querySelector(s)
 const canvas=$('canvas')
 const demo=new URLSearchParams(location.search).get('demo')
 setupTaps()
-const demos={pair:[{type:'aureole'},{type:'aureole'}],
+if(['studio','finalists'].includes(demo)){
+  document.title='余韻 ｜ '+(demo==='finalists'?'水鏡と月蝕':'新作'+studio.length+'作品')
+  const nav=document.createElement('nav')
+  nav.id='compare'
+  nav.setAttribute('aria-label','展示の切り替え')
+  function link(href,label){
+    const a=document.createElement('a')
+    a.href=href
+    a.textContent=label
+    nav.append(a)
+  }
+  link('?demo=ensemble','全'+layout.length+'作品を見る')
+  if(demo==='studio')link('?demo=finalists','水鏡と月蝕')
+  else link('?demo=studio','新作'+studio.length+'作品')
+  document.body.append(nav)
+}
+const solo=studies.find(s=>s.id===demo)
+if(solo)document.title='余韻 ｜ '+solo.title
+const demos={studio:layout.slice(-studio.length),ensemble:layout,
+  finalists:[{type:'mirror',delay:0},{type:'eclipse',delay:.4}],
+  sketches:sketches.map(({id})=>({type:id})),
+  pair:[{type:'aureole'},{type:'aureole'}],
   material:['rim','drop','crack','ferro','forge','chain'].map(type=>({type}))}
-const placements=demos[demo]??layout
+const placements=solo?[{type:solo.id}]:demos[demo]??layout
+document.body.classList.toggle('ensemble',placements===layout)
 
 // The model download dominates loading, so it counts for several works.
 const loader=$('#loader')
-const MODEL=8
+const MODEL=placements.some(p=>p.type==='aureole')?8:0
 let ready=0,model=0
 function progress(){
   const p=Math.min(1,(ready+MODEL*model)/(placements.length+MODEL))
@@ -47,7 +69,7 @@ async function start(){
   const advance=$('#advance')
   const playAll=$('#playAll')
   let active
-  setupSettings(items)
+  const updateScene=setupSettings(items)
   function syncPlay(){
     playAll.hidden=items.every(item=>item.motion.auto)
     if(!active)return
@@ -71,7 +93,7 @@ async function start(){
     $('#gesture').textContent=item.mechanism.gesture??(item.mechanism.axis==='x'?'右に引いて離す':item.mechanism.axis==='up'?'上に引いて離す':'下に押して離す')
     syncPlay()
   }
-  const gallery=createGallery(items,camera,select)
+  const gallery=createGallery(items,camera,select,demo==='ensemble'||demo==='finalists')
   $('#focus').onclick=()=>gallery.show(active)
   $('#prev').onclick=()=>gallery.step(-1,active)
   $('#next').onclick=()=>gallery.step(1,active)
@@ -228,6 +250,7 @@ async function start(){
     for(const item of items)if(item.voice)item.voice.audible=item.mechanism.root.visible
     sound.tick()
     const elapsed=clock.getDelta()
+    updateScene(Math.min(.1,elapsed))
     govern(elapsed)
     const dt=Math.min(.05,elapsed)
     for(const item of items)item.motion.tick(dt)

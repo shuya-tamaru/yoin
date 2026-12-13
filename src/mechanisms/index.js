@@ -1,4 +1,32 @@
+const materialStudies = [
+  ['wings','硝翼','Glasswing'],
+  ['moire','綾光','Moiré'],
+  ['twins','虹冠','Corona'],['reeds','鉄結','Trefoil'],
+  ['bamboo','綾籠','Lattice'],['china','磁花','Phyllotaxis']
+].map(([id,title,english])=>({id,title,english,load:async()=>{
+  const {createStudy}=await import('./studies.js')
+  return {create:()=>createStudy(id)}
+}}))
+
+export const studio = [
+  {id:'lyre',title:'琴線',english:'Lyre',load:()=>import('./studio/lyre.js')},
+  {id:'helix',title:'旋塔',english:'Helix',load:()=>import('./studio/helix.js')},
+  {id:'chladni',title:'鳴砂',english:'Chladni',load:()=>import('./studio/chladni.js')},
+  {id:'furin',title:'風鈴',english:'Wind Bell',load:()=>import('./studio/furin.js')},
+  materialStudies.find(s=>s.id==='moire'),
+  {id:'marbles',title:'玉響',english:'Marbles',load:()=>import('./studio/marbles.js')},
+  {id:'mirror',title:'水鏡',english:'Stillwater',load:()=>import('./studio/mirror.js')},
+  {id:'eclipse',title:'月蝕',english:'Eclipse',load:()=>import('./studio/eclipse.js')}
+]
+
+export const sketches = [...materialStudies.filter(s=>!studio.includes(s)),
+  {id:'flywheel',title:'火輪',english:'Flywheel',load:()=>import('./studio/flywheel.js')},
+  {id:'cradle',title:'連珠',english:'Cradle',load:()=>import('./studio/cradle.js')}
+]
+export const studies = [...studio,...sketches]
+
 export const mechanisms = [
+  ...studies,
   {id:'aureole', title:'光球', english:'Aureole', load: () => import('./aureole/index.js')},
   {id:'volute', title:'巻貝', english:'Volute', load: () => import('./volute/index.js')},
   {id:'resonance', title:'共鳴', english:'Resonance', load: () => import('./resonance/index.js')},
@@ -34,4 +62,5 @@ export const layout = [
   {type:'facet',delay:3.24},
   {type:'gyre',delay:1.1},
   {type:'bellows',delay:2.2},
+  ...studio.map(({id},i)=>({type:id,delay:i*.93%4.8})),
 ]

@@ -10,7 +10,7 @@ export function createTrail(parent,origin,direction,radius,count=1800){
   geometry.setAttribute('position',position)
   geometry.setAttribute('launch',launch)
   const material=new T.ShaderMaterial({
-    transparent:true,depthWrite:false,blending:T.AdditiveBlending,premultipliedAlpha:true,
+    transparent:true,depthWrite:false,premultipliedAlpha:true,
     uniforms:{...light,clock:{value:0}},fragmentShader:dustFragment,
     vertexShader:`
       uniform float clock;

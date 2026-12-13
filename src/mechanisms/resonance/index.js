@@ -44,7 +44,7 @@ function spray(){
   geometry.setDrawRange(0,1200)
   const material=new T.ShaderMaterial({
     uniforms:{...light,...state(),age:{value:5}}, transparent:true,depthWrite:false,
-    blending:T.AdditiveBlending,premultipliedAlpha:true,fragmentShader:dustFragment,
+    premultipliedAlpha:true,fragmentShader:dustFragment,
     vertexShader:surface+`
       uniform float age;
       varying float a,heat;

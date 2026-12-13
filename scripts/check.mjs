@@ -1,14 +1,47 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { Color,Vector3 } from 'three'
+import { emission } from '../src/core/light.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { createMotion } from '../src/core/motion.js'
 import { arrange,stage } from '../src/core/gallery.js'
+import { createComposer } from '../src/core/stage.js'
+import { layout,mechanisms,studies,studio,sketches } from '../src/mechanisms/index.js'
 
+// Keep Three's real buffer swaps, replacing just the GPU draw calls.
+{
+  const renderer={getSize:v=>v.set(940,755),getPixelRatio:()=>1,getRenderTarget:()=>null,setRenderTarget(){}}
+  const composer=createComposer(renderer)
+  const samples=[]
+  composer.passes.forEach((pass,i)=>{
+    pass.render=(_renderer,_write,read)=>{if(i===0)samples.push(read.samples)}
+  })
+  for(let i=0;i<60;i++){
+    if(i===21)composer.setSize(1200,800)
+    if(i===39)composer.setPixelRatio(1.4)
+    composer.render(1/60)
+  }
+  assert.deepEqual(samples,Array(60).fill(2))
+  for(const pass of composer.passes)pass.dispose()
+  composer.dispose()
+}
+console.log('Consistent MSAA across consecutive frames and resizes OK')
+
+{
+  const ids=layout.map(p=>p.type)
+  assert.equal(ids.length,20)
+  assert.equal(new Set(ids).size,20)
+  assert.ok(ids.every(id=>mechanisms.filter(m=>m.id===id).length===1))
+  assert.deepEqual(ids.slice(12),studio.map(s=>s.id))
+  assert.deepEqual(ids.slice(-2),['mirror','eclipse'])
+  assert.ok(sketches.some(s=>s.id==='cradle'))
+  assert.ok(sketches.every(s=>!ids.includes(s.id)))
+}
 assert.deepEqual(arrange(3,2).positions.map(p=>p[0]),[-1.98,0,1.98])
 assert.equal(arrange(3,1).positions[2][0],0)
 for(const aspect of [.5,1,2,3]){
-  for(let count=1;count<=12;count++){
+  for(let count=1;count<=20;count++){
     const {positions,span}=arrange(count,aspect)
     assert.equal(new Set(positions.map(p=>p.join())).size,count)
     for(const [x,y] of positions){
@@ -16,6 +49,12 @@ for(const aspect of [.5,1,2,3]){
       assert.ok(Math.abs(y)+.9<=span/2)
     }
   }
+}
+for(const [aspect,expected] of [[.68,[4,4,4,4,4]],[1.61,[5,5,5,5]],[2.1,[7,6,7]],[4,[10,10]]]){
+  const {positions}=arrange(20,aspect)
+  const rows=[...new Set(positions.map(p=>p[1]))].map(y=>positions.filter(p=>p[1]===y))
+  assert.deepEqual(rows.map(row=>row.length),expected)
+  for(const row of rows)assert.equal(row[0][0]+row.at(-1)[0],0)
 }
 // Wide screens step the upper rows back and turn each row's ends inward.
 {
@@ -433,10 +472,6 @@ assert.ok(plates.every(p=>Math.abs(p.position.length()-restDistance)<1e-5))
 assert.ok(trails.every(t=>!t.visible))
 console.log('Facet contact, contraction, separation and return OK')
 
-// Twelve works fill a phone's overview as four full rows of three.
-assert.equal(arrange(12,.68).positions.length,12)
-assert.deepEqual(Object.values(arrange(12,.68).positions.reduce((rows,[,y])=>({...rows,[y]:(rows[y]??0)+1}),{})),[3,3,3,3])
-
 import { create as createGyre,friction } from '../src/mechanisms/gyre/index.js'
 assert.ok(friction(0)>friction(1) && friction(1)>friction(4))
 const gyre=createGyre(),spins=[]
@@ -485,3 +520,220 @@ assert.ok(exhale.visible)
 bellows.update(0,3)
 assert.ok(!exhale.visible)
 console.log('Bellows pleat geometry, upward travel and exhale OK')
+
+const {createStudy}=await import('../src/mechanisms/studies.js')
+{
+  const hits=[]
+  const dial=createStudy('moire')
+  const motion=createMotion(dial,false,0,{hit:index=>hits.push(index)})
+  for(const [pull,count] of [[.1,1],[.5,3],[1,5]]){
+    hits.length=0
+    motion.press(pull)
+    motion.tick(.016)
+    assert.equal(hits.length,0)
+    motion.release()
+    for(let i=0;i<180;i++)motion.tick(1/60)
+    assert.deepEqual(hits,Array.from({length:count},(_,i)=>i))
+  }
+}
+console.log('Moiré phase crossings and rearming OK')
+
+// Exercise pointer gestures with the same transformed roots as the gallery.
+async function trial(id){
+  const hits=[]
+  const {create}=await studies.find(s=>s.id===id).load()
+  const work=create()
+  work.root.position.set(1.98,1.52,-1.7)
+  work.root.rotation.y=-.19
+  const motion=createMotion(work,true,0,{hit:(i,strength,auto)=>hits.push({i,strength,auto})})
+  const point=(x,y)=>work.root.localToWorld(new Vector3(x,y,0))
+  function run(seconds){
+    for(let i=0;i<seconds*60;i++)motion.tick(1/60)
+  }
+  return {work,motion,hits,point,run}
+}
+{
+  const {motion,hits,point,run}=await trial('lyre')
+  motion.trace(point(-.32,.7))
+  motion.trace(point(0,.7))
+  motion.trace(point(-.08,.7))
+  motion.end()
+  const stroke=[3,4,5,6,7,6]
+  assert.deepEqual(hits.map(h=>h.i),stroke)
+  run(2)
+  assert.deepEqual(hits.map(h=>h.i),[...stroke,...stroke.reverse()])
+  assert.ok(!motion.auto&&hits.every(h=>!h.auto))
+  assert.ok(hits.at(-1).strength<hits[0].strength)
+  motion.toggle()
+  run(1)
+  assert.ok(hits.at(-1).auto)
+}
+{
+  const {work,motion,hits,point,run}=await trial('helix')
+  const plates=work.root.children.find(o=>o.isInstancedMesh)
+  const rest=plates.instanceMatrix.array.slice()
+  work.contact(point(0,1.2))
+  work.sweep(-1)
+  motion.press(.85)
+  run(1)
+  assert.notDeepEqual(plates.instanceMatrix.array,rest)
+  assert.equal(hits.length,0)
+  motion.release()
+  run(5)
+  assert.deepEqual(hits.map(h=>h.i).sort(),[0,1,2,3,4,5,6])
+  assert.ok(plates.instanceMatrix.array.every((v,i)=>Math.abs(v-rest[i])<.001))
+}
+{
+  const {work,motion,hits,point,run}=await trial('chladni')
+  let grains
+  work.root.traverse(o=>{if(o.isPoints&&o.geometry.attributes.color)grains=o.geometry.attributes.position.array})
+  motion.trace(point(.43,1))
+  motion.end()
+  run(3)
+  assert.equal(hits[0].i,5)
+  assert.equal(motion.q,0)
+  const settled=grains.slice()
+  run(.5)
+  assert.deepEqual(grains,settled)
+  motion.advance()
+  run(3)
+  assert.equal(hits[1].i,0)
+  assert.notDeepEqual(grains,settled)
+  assert.ok(grains.every(v=>Math.abs(v)<=.561))
+}
+console.log('Lyre reverse echo, Helix torsion and Chladni grain settling OK')
+
+{
+  const {work,motion,hits,run}=await trial('furin')
+  motion.rebound=2
+  work.sweep(-1)
+  motion.press(1)
+  run(.5)
+  assert.equal(hits.length,0)
+  motion.release()
+  run(3)
+  assert.ok(hits.length>=2)
+  assert.deepEqual(hits.slice(0,2).map(h=>h.i),[1,0])
+  assert.ok(hits[0].strength>hits[1].strength)
+}
+{
+  const {work,motion,hits,point,run}=await trial('marbles')
+  motion.toggle()
+  run(2)
+  assert.equal(hits.length,0)
+  work.contact(point(0,.55))
+  motion.press(.84)
+  motion.release()
+  run(3)
+  assert.ok(hits.some(h=>h.i<5&&h.strength>.1))
+  const count=hits.length
+  run(2)
+  assert.equal(hits.length,count)
+}
+{
+  const {motion,hits,run}=await trial('flywheel')
+  motion.spin(0)
+  motion.spin(.31)
+  run(1/60)
+  motion.release()
+  assert.ok(!motion.auto&&motion.q>0)
+  run(8)
+  assert.ok(hits.length>1)
+  assert.equal(motion.q,0)
+}
+console.log('Wind bell impacts, marble collisions and flywheel spin-down OK')
+
+for(const side of [-1,1])for(const count of [1,2]){
+  const {work,motion,hits,point,run}=await trial('cradle')
+  const joints=work.root.children.filter(o=>o.isGroup)
+  const x=side*(3-count)*.23
+  work.contact(point(x,.42))
+  work.sweep(side)
+  motion.rebound=2
+  motion.press(1)
+  run(.5)
+  assert.equal(hits.length,0)
+  assert.equal(joints.filter(j=>side*j.rotation.z>.7).length,count)
+  motion.release()
+  run(.55)
+  assert.equal(joints.filter(j=>side*j.rotation.z<-.4).length,count)
+  const order=[count-1,4-count]
+  if(side>0)order.reverse()
+  run(5)
+  assert.ok(hits.length>=3)
+  assert.ok(hits.every((h,i)=>h.i===order[i%2]&&(!i||h.strength<hits[i-1].strength)))
+  assert.ok(joints.every(j=>Math.abs(j.rotation.z)<.03))
+  hits.length=0
+  motion.press(.84)
+  motion.release()
+  assert.equal(hits.length,1)
+  run(.2)
+  assert.equal(joints.filter(j=>side*j.rotation.z<-.3).length,count)
+}
+console.log('Cradle tap, one- and two-ball transfers, contact order and decay OK')
+
+{
+  const {work,motion,hits,point,run}=await trial('mirror')
+  for(const [x,height] of [[-.28,.25],[.28,1]]){
+    work.contact(point(x,.432))
+    motion.press(height)
+    run(.5)
+    assert.equal(hits.length,0)
+    motion.release()
+    run(.3)
+    assert.equal(hits.length,height<.5?1:0)
+    run(2)
+    assert.deepEqual(hits.map(h=>h.i),[x<0?0:2])
+    assert.equal(hits[0].strength,height)
+    hits.length=0
+  }
+  motion.press(.84)
+  motion.release()
+  run(1)
+  assert.equal(hits.length,1)
+}
+{
+  const {work,motion,hits,run}=await trial('eclipse')
+  const [mask,sun]=work.pressTarget.parent.children
+  const trail=work.pressTarget.parent.children.find(o=>o.isPoints)
+  for(const side of [1,-1]){
+    work.aim(new Vector3(side,.2,0))
+    const force=side===1?1:.3
+    motion.press(force)
+    run(.2)
+    assert.ok(mask.position.x*side>0&&sun.position.x*side<0)
+    motion.release()
+    run(.2)
+    assert.equal(hits.length,0)
+    assert.ok(!trail.visible)
+    run(.55)
+    assert.equal(mask.position.distanceTo(sun.position),0)
+    assert.ok(trail.visible)
+    assert.deepEqual(hits,[{i:0,strength:force,auto:false}])
+    run(2)
+    assert.deepEqual(hits[1],{i:1,strength:force*.44,auto:false})
+    assert.equal(hits.length,2)
+    assert.ok(!trail.visible)
+    hits.length=0
+  }
+  motion.press(.01)
+  motion.release()
+  run(1.5)
+  assert.equal(hits.length,0)
+  motion.toggle()
+  run(4)
+  assert.deepEqual(hits.map(h=>[h.i,h.auto]),[[0,true],[1,true]])
+}
+console.log('Stillwater landing time and position, eclipse alignment and corona OK')
+
+{
+  const amber=new Color('#ff9d38'),white=new Color('#ffffff')
+  for(const color of [amber,white]){
+    assert.equal(emission(0,color),0)
+    for(let i=1;i<=250;i++)assert.ok(emission(i,color)>emission(i-1,color))
+    assert.ok(emission(250,color)<1.5)
+    assert.ok(emission(250,color)-emission(200,color)<emission(100,color)-emission(50,color))
+  }
+  assert.ok(emission(100,white)<emission(100,amber))
+}
+console.log('Scene brightness compensation and intensity curve OK')

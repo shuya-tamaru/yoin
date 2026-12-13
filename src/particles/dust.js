@@ -5,7 +5,7 @@ export function createDust(count=3000,mode='rise'){
   const geometry=new T.BufferGeometry()
   const seed=Float32Array.from({length:count*6},()=>Math.random())
   geometry.setAttribute('position',new T.BufferAttribute(seed,3))
-  const material=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,premultipliedAlpha:true,
+  const material=new T.ShaderMaterial({transparent:true,depthWrite:false,premultipliedAlpha:true,
     defines:mode==='mouth'?{MOUTH:1}:{},
     uniforms:{...light,age:{value:10},force:{value:0}},
     vertexShader:`uniform float age,force; varying float a,heat;
@@ -57,5 +57,7 @@ export const dustFragment=lightGLSL+`varying float a,heat;void main(){
       if(r2>=1. || a<=0.) discard;
       float opacity=a*(1.-smoothstep(.025,.92,r2))*exp(-6.8*r2);
       vec3 fire=lightPower*pow(lightTint,vec3(1.4-.65*heat));
-      gl_FragColor=vec4(fire*(2.4+5.5*heat)*opacity,opacity);
+      // Premultiplied coverage bounds the radiance of coincident motes.
+      float coverage=clamp((.38+.62*heat)*opacity,0.,1.);
+      gl_FragColor=vec4(fire*5.8*coverage,coverage*min(1.,lightPower*3.));
     }`

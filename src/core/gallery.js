@@ -12,8 +12,9 @@ export function arrange(count,aspect){
     const span=Math.max(width/aspect,height)
     if(best && span>=best.span)continue
     const positions=[]
+    const sizes=count===20&&rows===3?[7,6,7]:null
     for(let row=0;row<rows;row++){
-      const size=Math.floor(count/rows)+Number(row<count%rows)
+      const size=sizes?.[row]??(Math.floor(count/rows)+Number(row<count%rows))
       for(let i=0;i<size;i++)positions.push([(i-(size-1)/2)*1.98,((rows-1)/2-row)*1.94,0])
     }
     best={span,positions}
@@ -32,7 +33,7 @@ export function stage(positions){
   })
 }
 
-export function createGallery(items,camera,select){
+export function createGallery(items,camera,select,overview=false){
   const aim=new T.Vector3()
   const nav=document.querySelector('#views')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -63,11 +64,14 @@ export function createGallery(items,camera,select){
     picker.select(index)
     if(nav.offsetWidth)buttons[index].scrollIntoView({block:'nearest',inline:'nearest'})
     const compact=innerWidth<920 && innerHeight>520
-    const top=compact?142:82
-    const bottom=compact?130:90
-    const usable=Math.max(.46,1-(top+bottom)/innerHeight)
+    const twenty=items.length===20&&!item
+    const short=(overview||twenty)&&innerHeight<=520
+    const padding=compact?272:short?122:172
+    const usable=Math.max(short ? .26 : .46,1-padding/innerHeight)
     const grid=arrange(items.length,camera.aspect/usable)
-    const tiers=!compact && innerWidth>=920
+    // In a very wide strip the bowed edges of a ten-column tier rise
+    // into the toolbar. A flat stage keeps the whole row readable.
+    const tiers=innerWidth>=920&&camera.aspect/usable<3.48
     const placed=tiers?stage(grid.positions):grid.positions.map(position=>({position,turn:0}))
     items.forEach((entry,i)=>{
       entry.mechanism.root.position.fromArray(placed[i].position)
@@ -77,14 +81,17 @@ export function createGallery(items,camera,select){
     })
     const shell=item?.def.id==='volute'
     const width=item?.mechanism.focusWidth??(shell?2.65:1.8)
-    const span=item?Math.max(1.79/usable,width/camera.aspect):grid.span/usable*(tiers?TIER.zoom:1)
+    // Taller tiered arrangements bring the centre of the front row closer
+    // to the controls. Leave room for its plinths and the outermost swings.
+    const margin=twenty?(tiers?1.144:1.05):(tiers?TIER.zoom:1)
+    const span=item?Math.max(1.79/usable,width/camera.aspect):grid.span/usable*margin
     const distance=span/(2*Math.tan(camera.fov*Math.PI/360))+.38
     camera.far=Math.max(40,distance*2+20)
     camera.updateProjectionMatrix()
     const target=item?item.mechanism.root.position.clone():new T.Vector3()
     // Aim the overview at the middle of the tiers rather than the front row.
     if(!item&&tiers)for(const {position} of placed)target.add(new T.Vector3(...position).divideScalar(placed.length))
-    target.y+=.64
+    target.y+=twenty&&tiers ? .35 : .64
     if(shell)target.x+=.44
     const end=target.clone().addScaledVector(new T.Vector3(0,!item&&tiers?TIER.view:.19,.982).normalize(),distance)
     let outgoing
@@ -129,7 +136,7 @@ export function createGallery(items,camera,select){
     show(items[next],true,direction)
   }
   // Phones open on the first exhibit; larger screens on the whole gallery.
-  const first=matchMedia('(max-width:919px)').matches?items[0]:null
+  const first=!overview&&(items.length===1||matchMedia('(max-width:919px)').matches)?items[0]:null
   select(first)
   show(first,false)
   return {show,step,tick}
